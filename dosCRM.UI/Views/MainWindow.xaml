@@ -1,0 +1,51 @@
+﻿<Window x:Class="dosCRM.UI.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DOSConsult" Height="820" Width="1220"
+        Background="#F7F8F6">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Venstre navigation -->
+        <Border Grid.Column="0" Background="#0F2419" Padding="16,20">
+            <DockPanel LastChildFill="False">
+                <Border DockPanel.Dock="Top" Background="#DDF796" CornerRadius="8" Padding="14,10" Margin="0,0,0,28">
+                    <TextBlock Text="DOSConsult" FontSize="18" FontWeight="Bold" Foreground="#0F2419" HorizontalAlignment="Center"/>
+                </Border>
+
+                <TextBlock DockPanel.Dock="Top" Text="DIT ARBEJDSRUM" Foreground="#8FA396" FontSize="11" FontWeight="SemiBold" Margin="8,0,0,10"/>
+
+                <Button DockPanel.Dock="Top" Content="Overblik" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
+                <Button DockPanel.Dock="Top" Content="Kunder" Command="{Binding CustomersViewCommand}" Background="#DDF796" Foreground="#0F2419" FontWeight="SemiBold" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
+                <Button DockPanel.Dock="Top" Content="Kontrakter" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
+                <Button DockPanel.Dock="Top" Content="Tidsregistrering" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
+                <Button DockPanel.Dock="Top" Content="Kalender" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
+                <Button DockPanel.Dock="Top" Content="Fakturering" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
+
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Separator Background="#253D30" Margin="0,0,0,12"/>
+                    <TextBlock Text="Dorte Sørensen" Foreground="White" FontWeight="SemiBold" FontSize="13"/>
+                    <TextBlock Text="Selvstændig konsulent" Foreground="#8FA396" FontSize="11"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Hovedindhold -->
+        <Grid Grid.Column="1" Margin="32,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,16">
+                <TextBlock Text="Kunder  /  Opret kunde" Foreground="#6B7280" FontSize="12"/>
+                <TextBlock Text="{Binding CurrentDateText}" Foreground="#6B7280" FontSize="12" HorizontalAlignment="Right"/>
+            </DockPanel>
+
+            <ContentControl Grid.Row="1" Content="{Binding CurrentView}"/>
+        </Grid>
+    </Grid>
+</Window>

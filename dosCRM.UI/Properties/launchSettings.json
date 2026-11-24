@@ -1,0 +1,11 @@
+{
+    "$schema": "https://json.schemastore.org/launchsettings.json",
+    "profiles": {
+        "dosCRM.UI": {
+            "commandName": "Project",
+            "environmentVariables": {
+                "DOSCRM_CONN": "Server=localhost;Database=DOSConsult;Trusted_Connection=True;TrustServerCertificate=True;"
+            }
+        }
+    }
+}

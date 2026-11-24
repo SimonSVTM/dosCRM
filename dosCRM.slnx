@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="dosCRM.Tests/dosCRM.Tests.csproj" />
+  <Project Path="dosCRM.UI/dosCRM.UI.csproj" />
+  <Project Path="dosCRM/dosCRM.Core.csproj" />
+</Solution>
