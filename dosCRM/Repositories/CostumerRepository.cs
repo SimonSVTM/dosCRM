@@ -50,6 +50,28 @@ namespace dosCRM.Core.Repositories
             }
         }
 
+        public void Update(Customer customer)
+        {
+            using var connection = new SqlConnection(_connectionString);
+            using var command = new SqlCommand("app.usp_Customer_Update", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = customer.CustomerId;
+            command.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = customer.Name;
+            command.Parameters.Add("@Cvr", SqlDbType.NVarChar, 20).Value = (object?)customer.Cvr ?? DBNull.Value;
+            command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = customer.Email;
+            command.Parameters.Add("@Phone", SqlDbType.NVarChar, 20).Value = (object?)customer.Phone ?? DBNull.Value;
+            command.Parameters.Add("@Address", SqlDbType.NVarChar, 100).Value = (object?)customer.Address ?? DBNull.Value;
+            command.Parameters.Add("@PostalCode", SqlDbType.NVarChar, 10).Value = (object?)customer.PostalCode ?? DBNull.Value;
+            command.Parameters.Add("@City", SqlDbType.NVarChar, 50).Value = (object?)customer.City ?? DBNull.Value;
+            command.Parameters.Add("@Country", SqlDbType.NVarChar, 50).Value = customer.Country;
+
+            connection.Open();
+            command.ExecuteNonQuery();
+        }
+
         public List<Customer> GetAll()
         {
             var result = new List<Customer>();

@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System;
+using System.Windows;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Repositories;
 using dosCRM.UI.ViewModels;
@@ -11,14 +12,14 @@ namespace dosCRM.UI.Views
         {
             InitializeComponent();
 
-
-            // Sæt miljøvariablen før kørsel, fx i PowerShell:
-            //   $env:DOSCRM = "Server=localhost;Database=Webshop_Sikkerhed;User Id=login_doscrm_app;Password=<kode>;TrustServerCertificate=True;"
             var connectionString = Environment.GetEnvironmentVariable("DOSCRM_CONN")
-            ?? throw new InvalidOperationException("Miljøvariablen DOSCRM_CONN er ikke sat.");
+                ?? throw new InvalidOperationException("Miljøvariablen DOSCRM_CONN er ikke sat.");
 
             ICustomerRepository customerRepository = new CustomerRepository(connectionString);
-            DataContext = new MainViewModel(customerRepository);
+            IContactPersonRepository contactPersonRepository = new ContactPersonRepository(connectionString);
+            IProjectRepository projectRepository = new ProjectRepository(connectionString);
+
+            DataContext = new MainViewModel(customerRepository, contactPersonRepository, projectRepository);
         }
     }
 }

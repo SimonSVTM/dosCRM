@@ -5,8 +5,17 @@
              xmlns:view="clr-namespace:dosCRM.UI.Views"
              StartupUri="Views/MainWindow.xaml">
     <Application.Resources>
+        <DataTemplate DataType="{x:Type viewmodel:CustomerListViewModel}">
+            <view:CustomerListView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:CustomerDetailsViewModel}">
+            <view:CustomerDetailsView/>
+        </DataTemplate>
         <DataTemplate DataType="{x:Type viewmodel:CreateCustomerViewModel}">
             <view:CreateCustomerView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:EditCustomerViewModel}">
+            <view:EditCustomerView/>
         </DataTemplate>
     </Application.Resources>
 </Application>

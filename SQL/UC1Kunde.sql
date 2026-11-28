@@ -93,6 +93,51 @@ BEGIN
 END;
 GO
 
+CREATE OR ALTER PROCEDURE app.usp_Customer_Update
+    @CustomerId INT,
+    @Name       NVARCHAR(100),
+    @Cvr        NVARCHAR(20)  = NULL,
+    @Email      NVARCHAR(100),
+    @Phone      NVARCHAR(20)  = NULL,
+    @Address    NVARCHAR(100) = NULL,
+    @PostalCode NVARCHAR(10)  = NULL,
+    @City       NVARCHAR(50)  = NULL,
+    @Country    NVARCHAR(50)  = N'Danmark'
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF NULLIF(LTRIM(RTRIM(@Name)), N'') IS NULL
+        THROW 50001, N'Kundenavn skal udfyldes.', 1;
+
+    IF NULLIF(LTRIM(RTRIM(@Email)), N'') IS NULL
+        THROW 50002, N'E-mailadresse skal udfyldes.', 1;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        UPDATE dbo.Customer
+        SET Name       = LTRIM(RTRIM(@Name)),
+            Cvr        = NULLIF(LTRIM(RTRIM(@Cvr)), N''),
+            Email      = LTRIM(RTRIM(@Email)),
+            Phone      = NULLIF(LTRIM(RTRIM(@Phone)), N''),
+            Address    = NULLIF(LTRIM(RTRIM(@Address)), N''),
+            PostalCode = NULLIF(LTRIM(RTRIM(@PostalCode)), N''),
+            City       = NULLIF(LTRIM(RTRIM(@City)), N''),
+            Country    = ISNULL(NULLIF(LTRIM(RTRIM(@Country)), N''), N'Danmark')
+        WHERE CustomerId = @CustomerId;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
 USE DOSConsult;
 GO
 
