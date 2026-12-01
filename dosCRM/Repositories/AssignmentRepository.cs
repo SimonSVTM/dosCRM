@@ -21,7 +21,7 @@ namespace dosCRM.Core.Repositories
             try
             {
                 using var connection = new SqlConnection(_connectionString);
-                using var command = new SqlCommand("app.usp_Project_GetByCustomer", connection)
+                using var command = new SqlCommand("app.usp_Assigment_GetByCustomer", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -55,7 +55,7 @@ namespace dosCRM.Core.Repositories
             try
             {
                 using var connection = new SqlConnection(_connectionString);
-                using var command = new SqlCommand("app.usp_Project_Create", connection)
+                using var command = new SqlCommand("app.usp_Assigment_Create", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -65,7 +65,7 @@ namespace dosCRM.Core.Repositories
                 command.Parameters.Add("@Description", SqlDbType.NVarChar, 1000).Value = (object?)project.Description ?? DBNull.Value;
                 command.Parameters.Add("@Status", SqlDbType.NVarChar, 30).Value = project.Status;
 
-                var outputId = new SqlParameter("@ProjectId", SqlDbType.Int)
+                var outputId = new SqlParameter("@AssigmentId", SqlDbType.Int)
                 {
                     Direction = ParameterDirection.Output
                 };

@@ -83,6 +83,17 @@ BEGIN
 END;
 GO
 
+CREATE OR ALTER PROCEDURE app.usp_Customer_GetById
+    @CustomerId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT CustomerId, Name, Cvr, Email, Phone, Address, PostalCode, City, Country
+    FROM dbo.Customer
+    WHERE CustomerId = @CustomerId;
+END;
+GO
+
 CREATE OR ALTER PROCEDURE app.usp_Customer_GetAll
 AS
 BEGIN
