@@ -33,7 +33,7 @@ namespace dosCRM.UI.ViewModels
         public MainViewModel(
             ICustomerRepository customerRepository,
             IContactPersonRepository contactPersonRepository,
-            IProjectRepository projectRepository)
+            IAssignmentRepository projectRepository)
         {
             _customerDetailsViewModel = new CustomerDetailsViewModel(contactPersonRepository, projectRepository);
             _customerListViewModel = new CustomerListViewModel(

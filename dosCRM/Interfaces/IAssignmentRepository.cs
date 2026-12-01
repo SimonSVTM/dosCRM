@@ -1,0 +1,11 @@
+﻿using System.Collections.Generic;
+using dosCRM.Core.Models;
+
+namespace dosCRM.Core.Interfaces
+{
+    public interface IAssignmentRepository
+    {
+        List<Assignment> GetByCustomer(int customerId);
+        void Add(Assignment assigment);
+    }
+}

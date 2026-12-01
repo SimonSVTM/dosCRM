@@ -8,15 +8,15 @@ using dosCRM.Core.Models;
 namespace dosCRM.Core.Repositories
 {
     
-    public class ProjectRepository : IProjectRepository
+    public class AssignmentRepository : IAssignmentRepository
     {
         private readonly string _connectionString;
 
-        public ProjectRepository(string connectionString) => _connectionString = connectionString;
+        public AssignmentRepository(string connectionString) => _connectionString = connectionString;
 
-        public List<Project> GetByCustomer(int customerId)
+        public List<Assignment> GetByCustomer(int customerId)
         {
-            var result = new List<Project>();
+            var result = new List<Assignment>();
 
             try
             {
@@ -31,9 +31,9 @@ namespace dosCRM.Core.Repositories
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
                 {
-                    result.Add(new Project
+                    result.Add(new Assignment
                     {
-                        ProjectId = reader.GetInt32(0),
+                        AssignmentId = reader.GetInt32(0),
                         CustomerId = reader.GetInt32(1),
                         Title = reader.GetString(2),
                         Description = reader.IsDBNull(3) ? null : reader.GetString(3),
@@ -50,7 +50,7 @@ namespace dosCRM.Core.Repositories
             return result;
         }
 
-        public void Add(Project project)
+        public void Add(Assignment project)
         {
             try
             {
@@ -73,7 +73,7 @@ namespace dosCRM.Core.Repositories
 
                 connection.Open();
                 command.ExecuteNonQuery();
-                project.ProjectId = (int)outputId.Value;
+                project.AssignmentId = (int)outputId.Value;
             }
             catch (SqlException ex)
             {

@@ -1,8 +1,8 @@
 ﻿namespace dosCRM.Core.Models
 {
-    public class Project
+    public class Assignment
     {
-        public int ProjectId { get; set; }
+        public int AssignmentId { get; set; }
         public int CustomerId { get; set; }
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }

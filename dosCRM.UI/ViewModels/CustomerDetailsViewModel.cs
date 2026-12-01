@@ -1,16 +1,17 @@
-﻿using System;
+﻿using dosCRM.Core.Interfaces;
+using dosCRM.Core.Models;
+using dosCRM.Core.Repositories;
+using dosCRM.UI.Commands;
+using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using dosCRM.Core.Interfaces;
-using dosCRM.Core.Models;
-using dosCRM.UI.Commands;
 
 namespace dosCRM.UI.ViewModels
 {
     public class CustomerDetailsViewModel : ViewModelBase
     {
         private readonly IContactPersonRepository _contactPersonRepository;
-        private readonly IProjectRepository _projectRepository;
+        private readonly IAssignmentRepository _assignmentRepository;
 
         private Customer _customer = new();
         public Customer Customer
@@ -70,36 +71,36 @@ namespace dosCRM.UI.ViewModels
         }
 
         // Projekter
-        public ObservableCollection<Project> Projects { get; } = new();
-        public ObservableCollection<string> ProjectStatuses { get; } = new() { "Aktiv", "Afsluttet", "Annulleret" };
+        public ObservableCollection<Assignment> Assignments { get; } = new();
+        public ObservableCollection<string> AssignmentStatuses { get; } = new() { "Aktiv", "Afsluttet", "Annulleret" };
 
-        public bool HasNoProjects => Projects.Count == 0;
+        public bool HasNoAssignment => Assignments.Count == 0;
 
-        private string _projectTitle = string.Empty;
-        public string ProjectTitle
+        private string _assignmentTitle = string.Empty;
+        public string AssignmentTitle
         {
-            get => _projectTitle;
-            set => SetField(ref _projectTitle, value);
+            get => _assignmentTitle;
+            set => SetField(ref _assignmentTitle, value);
         }
 
-        private string _projectDescription = string.Empty;
-        public string ProjectDescription
+        private string _assignmentDescription = string.Empty;
+        public string AssignmentDescription
         {
-            get => _projectDescription;
-            set => SetField(ref _projectDescription, value);
+            get => _assignmentDescription;
+            set => SetField(ref _assignmentDescription, value);
         }
 
-        private string _projectStatus = "Aktiv";
-        public string ProjectStatus
+        private string _assignmentStatus = "Aktiv";
+        public string AssignmentStatus
         {
-            get => _projectStatus;
-            set => SetField(ref _projectStatus, value);
+            get => _assignmentStatus;
+            set => SetField(ref _assignmentStatus, value);
         }
 
         public RelayCommand SaveContactPersonCommand { get; }
         public RelayCommand BeginEditContactCommand { get; }
         public RelayCommand CancelEditContactCommand { get; }
-        public RelayCommand CreateProjectCommand { get; }
+        public RelayCommand CreateAssignmentCommand { get; }
 
         private readonly Action<Customer>? _openEditCustomer;
 
@@ -107,18 +108,18 @@ namespace dosCRM.UI.ViewModels
 
         public CustomerDetailsViewModel(
             IContactPersonRepository contactPersonRepository,
-            IProjectRepository projectRepository)
-            : this(contactPersonRepository, projectRepository, null)
+            IAssignmentRepository assignmentRepository)
+            : this(contactPersonRepository, assignmentRepository, null)
         {
         }
 
         public CustomerDetailsViewModel(
             IContactPersonRepository contactPersonRepository,
-            IProjectRepository projectRepository,
+            IAssignmentRepository assignmentRepository,
             Action<Customer>? openEditCustomer)
         {
             _contactPersonRepository = contactPersonRepository;
-            _projectRepository = projectRepository;
+            _assignmentRepository = assignmentRepository;
             _openEditCustomer = openEditCustomer;
 
             EditCustomerCommand = new RelayCommand(
@@ -132,7 +133,7 @@ namespace dosCRM.UI.ViewModels
                     BeginEditContact(contact);
             });
             CancelEditContactCommand = new RelayCommand(ResetContactForm);
-            CreateProjectCommand = new RelayCommand(CreateProject);
+            CreateAssignmentCommand = new RelayCommand(CreateAssignment);
         }
 
         public void LoadCustomer(Customer customer, string? initialBannerMessage = null)
@@ -148,11 +149,11 @@ namespace dosCRM.UI.ViewModels
             foreach (var cp in _contactPersonRepository.GetByCustomer(customer.CustomerId))
                 ContactPersons.Add(cp);
 
-            Projects.Clear();
-            foreach (var proj in _projectRepository.GetByCustomer(customer.CustomerId))
-                Projects.Add(proj);
+            Assignments.Clear();
+            foreach (var proj in _assignmentRepository.GetByCustomer(customer.CustomerId))
+                Assignments.Add(proj);
 
-            OnPropertyChanged(nameof(HasNoProjects));
+            OnPropertyChanged(nameof(HasNoAssignment));
         }
 
         private void BeginEditContact(ContactPerson contact)
@@ -238,9 +239,9 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
-        private void CreateProject()
+        private void CreateAssignment()
         {
-            if (string.IsNullOrWhiteSpace(ProjectTitle))
+            if (string.IsNullOrWhiteSpace(AssignmentTitle))
             {
                 IsStatusError = true;
                 StatusMessage = "Projekttitel skal udfyldes.";
@@ -249,24 +250,24 @@ namespace dosCRM.UI.ViewModels
 
             try
             {
-                var project = new Project
+                var assignment = new Assignment
                 {
                     CustomerId = Customer.CustomerId,
-                    Title = ProjectTitle.Trim(),
-                    Description = string.IsNullOrWhiteSpace(ProjectDescription) ? null : ProjectDescription.Trim(),
-                    Status = ProjectStatus
+                    Title = AssignmentTitle.Trim(),
+                    Description = string.IsNullOrWhiteSpace(AssignmentDescription) ? null : AssignmentDescription.Trim(),
+                    Status = AssignmentStatus
                 };
 
-                _projectRepository.Add(project);
-                Projects.Insert(0, project);
-                OnPropertyChanged(nameof(HasNoProjects));
+                _assignmentRepository.Add(assignment);
+                Assignments.Insert(0, assignment);
+                OnPropertyChanged(nameof(HasNoAssignment));
 
-                ProjectTitle = string.Empty;
-                ProjectDescription = string.Empty;
-                ProjectStatus = "Aktiv";
+                AssignmentTitle = string.Empty;
+                AssignmentDescription = string.Empty;
+                AssignmentStatus = "Aktiv";
 
                 IsStatusError = false;
-                StatusMessage = $"Projektet '{project.Title}' blev oprettet.";
+                StatusMessage = $"Projektet '{assignment.Title}' blev oprettet.";
             }
             catch (Exception ex)
             {

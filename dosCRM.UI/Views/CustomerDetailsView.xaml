@@ -75,7 +75,7 @@
                     <StackPanel>
                         <TextBlock Text="Projekter" FontSize="16" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,14"/>
 
-                        <StackPanel Visibility="{Binding HasNoProjects, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Visibility="{Binding HasNoAssignment, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Ingen projekter endnu" FontSize="14" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,6"/>
                             <TextBlock Text="Opret et projekt nedenfor. Kontrakt, status og noter hører til det enkelte projekt."
                                        FontSize="12" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,0,0,18"/>
@@ -83,7 +83,7 @@
                                        FontSize="11" FontWeight="SemiBold" Foreground="#374151"/>
                         </StackPanel>
 
-                        <ItemsControl ItemsSource="{Binding Projects}">
+                        <ItemsControl ItemsSource="{Binding Assignments}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
@@ -205,23 +205,23 @@
                         <TextBlock Text="Opret projekt" FontSize="16" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,14"/>
 
                         <TextBlock Text="Titel *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                        <TextBox Text="{Binding ProjectTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}" Margin="0,0,0,12"/>
+                        <TextBox Text="{Binding AssignmentTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}" Margin="0,0,0,12"/>
 
                         <TextBlock Text="Beskrivelse" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                        <TextBox Text="{Binding ProjectDescription, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox Text="{Binding AssignmentDescription, UpdateSourceTrigger=PropertyChanged}"
                                  Height="74" Padding="10,8" TextWrapping="Wrap" AcceptsReturn="True"
                                  BorderBrush="#D1D5DB" BorderThickness="1" Background="White" Margin="0,0,0,12"/>
 
                         <TextBlock Text="Projektstatus" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                        <ComboBox ItemsSource="{Binding ProjectStatuses}"
-                                  SelectedItem="{Binding ProjectStatus}"
+                        <ComboBox ItemsSource="{Binding AssignmentStatuses}"
+                                  SelectedItem="{Binding AssignmentStatus}"
                                   Height="34" Margin="0,0,0,6"/>
 
                         <TextBlock Text="Mulige statusser: Aktiv · Afsluttet · Annulleret"
                                    FontSize="11" Foreground="#6B7280" Margin="0,0,0,18"/>
 
                         <Button Content="Opret projekt"
-                                Command="{Binding CreateProjectCommand}"
+                                Command="{Binding CreateAssignmentCommand}"
                                 Height="34" Padding="16,0"
                                 HorizontalAlignment="Right"
                                 Background="#1B4332" Foreground="White"
