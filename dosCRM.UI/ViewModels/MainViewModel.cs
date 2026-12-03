@@ -12,7 +12,7 @@ namespace dosCRM.UI.ViewModels
         private readonly CreateCustomerViewModel _createCustomerViewModel;
         private readonly EditCustomerViewModel _editCustomerViewModel;
 
-        private object _currentView;
+        private object _currentView = null!;
         public object CurrentView
         {
             get => _currentView;
@@ -33,25 +33,24 @@ namespace dosCRM.UI.ViewModels
         public MainViewModel(
             ICustomerRepository customerRepository,
             IContactPersonRepository contactPersonRepository,
-            IAssignmentRepository projectRepository)
+            IAssignmentRepository assignmentRepository,
+            IAssignmentNoteRepository noteRepository)
         {
-            _customerDetailsViewModel = new CustomerDetailsViewModel(contactPersonRepository, projectRepository);
             _customerListViewModel = new CustomerListViewModel(
                 customerRepository,
                 OpenCustomerDetails,
                 OpenCreateCustomer);
             _createCustomerViewModel = new CreateCustomerViewModel(customerRepository);
-
-
+            _editCustomerViewModel = new EditCustomerViewModel(customerRepository, OpenCustomerDetails);
+            _customerDetailsViewModel = new CustomerDetailsViewModel(
+                contactPersonRepository,
+                assignmentRepository,
+                noteRepository,
+                OpenEditCustomer);
 
             CustomersViewCommand = new RelayCommand(OpenCustomerList);
 
             OpenCustomerList();
-            _editCustomerViewModel = new EditCustomerViewModel(customerRepository, OpenCustomerDetails);
-            _customerDetailsViewModel = new CustomerDetailsViewModel(
-                contactPersonRepository,
-                projectRepository,
-                OpenEditCustomer);
         }
 
         private void OpenCustomerList()
@@ -69,7 +68,7 @@ namespace dosCRM.UI.ViewModels
         }
 
         private void OpenCustomerDetails(Customer customer)
-    => OpenCustomerDetails(customer, null);
+            => OpenCustomerDetails(customer, null);
 
         private void OpenCustomerDetails(Customer customer, string? bannerMessage)
         {

@@ -35,9 +35,8 @@ namespace dosCRM.Core.Repositories
                         ContactPersonId = reader.GetInt32(0),
                         CustomerId = reader.GetInt32(1),
                         Name = reader.GetString(2),
-                        JobTitle = reader.IsDBNull(3) ? null : reader.GetString(3),
-                        Email = reader.IsDBNull(4) ? null : reader.GetString(4),
-                        Phone = reader.IsDBNull(5) ? null : reader.GetString(5)
+                        Phone = reader.IsDBNull(3) ? null : reader.GetString(3),
+                        Email = reader.IsDBNull(4) ? null : reader.GetString(4)
                     });
                 }
             }
@@ -62,9 +61,8 @@ namespace dosCRM.Core.Repositories
 
                 command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = contactPerson.CustomerId;
                 command.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = contactPerson.Name;
-                command.Parameters.Add("@JobTitle", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.JobTitle ?? DBNull.Value;
-                command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.Email ?? DBNull.Value;
                 command.Parameters.Add("@Phone", SqlDbType.NVarChar, 20).Value = (object?)contactPerson.Phone ?? DBNull.Value;
+                command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.Email ?? DBNull.Value;
 
                 var outputId = new SqlParameter("@ContactPersonId", SqlDbType.Int)
                 {
@@ -96,9 +94,8 @@ namespace dosCRM.Core.Repositories
                 command.Parameters.Add("@ContactPersonId", SqlDbType.Int).Value = contactPerson.ContactPersonId;
                 command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = contactPerson.CustomerId;
                 command.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = contactPerson.Name;
-                command.Parameters.Add("@JobTitle", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.JobTitle ?? DBNull.Value;
-                command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.Email ?? DBNull.Value;
                 command.Parameters.Add("@Phone", SqlDbType.NVarChar, 20).Value = (object?)contactPerson.Phone ?? DBNull.Value;
+                command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.Email ?? DBNull.Value;
 
                 connection.Open();
                 command.ExecuteNonQuery();

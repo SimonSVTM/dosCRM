@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
-using Microsoft.Data.SqlClient;
+using System.Linq;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
 using dosCRM.UI.Commands;
@@ -25,31 +25,6 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
-        private string _cvr = string.Empty;
-        public string Cvr
-        {
-            get => _cvr;
-            set => SetField(ref _cvr, value);
-        }
-
-        private string _email = string.Empty;
-        public string Email
-        {
-            get => _email;
-            set
-            {
-                if (SetField(ref _email, value) && !string.IsNullOrWhiteSpace(value))
-                    EmailError = string.Empty;
-            }
-        }
-
-        private string _phone = string.Empty;
-        public string Phone
-        {
-            get => _phone;
-            set => SetField(ref _phone, value);
-        }
-
         private string _address = string.Empty;
         public string Address
         {
@@ -69,13 +44,6 @@ namespace dosCRM.UI.ViewModels
         {
             get => _city;
             set => SetField(ref _city, value);
-        }
-
-        private string _country = "Danmark";
-        public string Country
-        {
-            get => _country;
-            set => SetField(ref _country, value);
         }
 
         private string _bannerMessage = string.Empty;
@@ -104,19 +72,6 @@ namespace dosCRM.UI.ViewModels
 
         public bool HasNameError => !string.IsNullOrWhiteSpace(NameError);
 
-        private string _emailError = string.Empty;
-        public string EmailError
-        {
-            get => _emailError;
-            set
-            {
-                if (SetField(ref _emailError, value))
-                    OnPropertyChanged(nameof(HasEmailError));
-            }
-        }
-
-        public bool HasEmailError => !string.IsNullOrWhiteSpace(EmailError);
-
         public RelayCommand SaveChangesCommand { get; }
         public RelayCommand CancelCommand { get; }
 
@@ -136,75 +91,64 @@ namespace dosCRM.UI.ViewModels
             _originalCustomer = customer;
 
             Name = customer.Name;
-            Cvr = customer.Cvr ?? string.Empty;
-            Email = customer.Email;
-            Phone = customer.Phone ?? string.Empty;
             Address = customer.Address ?? string.Empty;
             PostalCode = customer.PostalCode ?? string.Empty;
             City = customer.City ?? string.Empty;
-            Country = string.IsNullOrWhiteSpace(customer.Country) ? "Danmark" : customer.Country;
 
             BannerMessage = string.Empty;
             NameError = string.Empty;
-            EmailError = string.Empty;
         }
 
         private void SaveChanges()
         {
             BannerMessage = string.Empty;
             NameError = string.Empty;
-            EmailError = string.Empty;
 
-            bool isNameMissing = string.IsNullOrWhiteSpace(Name);
-            bool isEmailMissing = string.IsNullOrWhiteSpace(Email);
-
-            if (isNameMissing || isEmailMissing)
+            if (string.IsNullOrWhiteSpace(Name))
             {
-                if (isNameMissing)
-                    NameError = "Kundenavn skal udfyldes.";
-                if (isEmailMissing)
-                    EmailError = "E-mailadresse skal udfyldes.";
-
-                BannerMessage = isNameMissing && isEmailMissing
-                    ? "Ændringerne kunne ikke gemmes. Udfyld kundenavn og e-mailadresse."
-                    : isNameMissing
-                        ? "Ændringerne kunne ikke gemmes. Udfyld kundenavn."
-                        : "Ændringerne kunne ikke gemmes. Udfyld e-mailadresse.";
-                return;
-            }
-
-            if (!Email.Contains('@'))
-            {
-                EmailError = "Indtast en gyldig e-mailadresse.";
-                BannerMessage = "Ændringerne kunne ikke gemmes. Udfyld en gyldig e-mailadresse.";
+                NameError = "Kundenavn skal udfyldes.";
+                BannerMessage = "Ændringerne kunne ikke gemmes. Udfyld kundenavn.";
                 return;
             }
 
             try
             {
-                var updatedCustomer = Customer.CreateNew(
-                    Name, Email, Cvr, Phone, Address, PostalCode, City, Country);
+                var updatedCustomer = Customer.CreateNew(Name, Address, PostalCode, City);
                 updatedCustomer.CustomerId = _originalCustomer.CustomerId;
 
                 _customerRepository.Update(updatedCustomer);
 
+                // Hent kunden igen, så byen er den, der står i databasen for postnummeret
+                var savedCustomer = _customerRepository.GetAll()
+                    .FirstOrDefault(c => c.CustomerId == updatedCustomer.CustomerId)
+                    ?? updatedCustomer;
+
                 _navigateBackToDetails(
-                    updatedCustomer,
-                    $"Kundeoplysningerne for '{updatedCustomer.Name}' er opdateret.");
+                    savedCustomer,
+                    $"Kundeoplysningerne for '{savedCustomer.Name}' er opdateret.");
             }
-            catch (SqlException ex)
+            catch (ArgumentException ex)
             {
-                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                BannerMessage = ex.Number == 2627 || ex.Number == 2601
-                    ? "Ændringerne kunne ikke gemmes. E-mailadressen bruges allerede af en anden kunde."
-                    : "Der opstod en teknisk fejl ved opdatering af kunden. Prøv igen senere.";
+                BannerMessage = $"Ændringerne kunne ikke gemmes. {CleanMessage(ex.Message)}";
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Beskeden kommer fra repository og er skrevet til brugeren
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                BannerMessage = $"Ændringerne kunne ikke gemmes. {ex.Message}";
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[LOG] Fejl: {ex.Message}");
-                BannerMessage = "Ændringerne kunne ikke gemmes. Kontroller de indtastede oplysninger.";
+                BannerMessage = "Der opstod en teknisk fejl ved opdatering af kunden. Prøv igen senere.";
             }
+        }
+
+        // ArgumentException lægger " (Parameter 'navn')" bag på beskeden. Det skal brugeren ikke se.
+        private static string CleanMessage(string message)
+        {
+            var index = message.IndexOf(" (Parameter", StringComparison.Ordinal);
+            return index >= 0 ? message[..index] : message;
         }
     }
 }

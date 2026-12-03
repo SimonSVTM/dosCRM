@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using Microsoft.Data.SqlClient;
+using System.Linq;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
 using dosCRM.UI.Commands;
@@ -11,6 +11,9 @@ namespace dosCRM.UI.ViewModels
     public class CreateCustomerViewModel : ViewModelBase
     {
         private readonly ICustomerRepository _customerRepository;
+
+        // Navnet, som konsulenten allerede er blevet advaret om (dublet-tjek, UC-A1 extension 3b)
+        private string? _duplicateWarnedName;
 
         public ObservableCollection<Customer> Customers { get; } = new();
 
@@ -23,31 +26,6 @@ namespace dosCRM.UI.ViewModels
                 if (SetField(ref _name, value) && !string.IsNullOrWhiteSpace(value))
                     NameError = string.Empty;
             }
-        }
-
-        private string _cvr = string.Empty;
-        public string Cvr
-        {
-            get => _cvr;
-            set => SetField(ref _cvr, value);
-        }
-
-        private string _email = string.Empty;
-        public string Email
-        {
-            get => _email;
-            set
-            {
-                if (SetField(ref _email, value) && !string.IsNullOrWhiteSpace(value))
-                    EmailError = string.Empty;
-            }
-        }
-
-        private string _phone = string.Empty;
-        public string Phone
-        {
-            get => _phone;
-            set => SetField(ref _phone, value);
         }
 
         private string _address = string.Empty;
@@ -69,13 +47,6 @@ namespace dosCRM.UI.ViewModels
         {
             get => _city;
             set => SetField(ref _city, value);
-        }
-
-        private string _country = "Danmark";
-        public string Country
-        {
-            get => _country;
-            set => SetField(ref _country, value);
         }
 
         private string _bannerMessage = string.Empty;
@@ -111,19 +82,6 @@ namespace dosCRM.UI.ViewModels
 
         public bool HasNameError => !string.IsNullOrWhiteSpace(NameError);
 
-        private string _emailError = string.Empty;
-        public string EmailError
-        {
-            get => _emailError;
-            set
-            {
-                if (SetField(ref _emailError, value))
-                    OnPropertyChanged(nameof(HasEmailError));
-            }
-        }
-
-        public bool HasEmailError => !string.IsNullOrWhiteSpace(EmailError);
-
         public RelayCommand SaveCustomerCommand { get; }
         public RelayCommand CancelCommand { get; }
 
@@ -147,83 +105,81 @@ namespace dosCRM.UI.ViewModels
         {
             BannerMessage = string.Empty;
             NameError = string.Empty;
-            EmailError = string.Empty;
             IsError = false;
 
-            bool isNameMissing = string.IsNullOrWhiteSpace(Name);
-            bool isEmailMissing = string.IsNullOrWhiteSpace(Email);
-
-            if (isNameMissing || isEmailMissing)
+            if (string.IsNullOrWhiteSpace(Name))
             {
                 IsError = true;
-                if (isNameMissing)
-                    NameError = "Kundenavn skal udfyldes.";
-                if (isEmailMissing)
-                    EmailError = "E-mailadresse skal udfyldes.";
-
-                BannerMessage = isNameMissing && isEmailMissing
-                    ? "Kunden kunne ikke gemmes. Udfyld kundenavn og e-mailadresse."
-                    : isNameMissing
-                        ? "Kunden kunne ikke gemmes. Udfyld kundenavn."
-                        : "Kunden kunne ikke gemmes. Udfyld e-mailadresse.";
+                NameError = "Kundenavn skal udfyldes.";
+                BannerMessage = "Kunden kunne ikke gemmes. Udfyld kundenavn.";
                 return;
             }
 
-            if (!Email.Contains('@'))
+            // Dublet-tjek: advar første gang, opret ved andet tryk på Gem
+            var trimmedName = Name.Trim();
+            var nameExists = Customers.Any(c => string.Equals(c.Name, trimmedName, StringComparison.OrdinalIgnoreCase));
+            if (nameExists && !string.Equals(_duplicateWarnedName, trimmedName, StringComparison.OrdinalIgnoreCase))
             {
+                _duplicateWarnedName = trimmedName;
                 IsError = true;
-                EmailError = "Indtast en gyldig e-mailadresse.";
-                BannerMessage = "Kunden kunne ikke gemmes. Udfyld en gyldig e-mailadresse.";
+                BannerMessage = $"Der findes allerede en kunde med navnet '{trimmedName}'. Tryk Gem igen, hvis du vil oprette kunden alligevel.";
                 return;
             }
 
             try
             {
-                var customer = Customer.CreateNew(
-                    Name, Email, Cvr, Phone, Address, PostalCode, City, Country);
+                var customer = Customer.CreateNew(Name, Address, PostalCode, City);
 
                 _customerRepository.Add(customer);
                 Customers.Add(customer);
 
                 ClearFieldsOnly();
+                _duplicateWarnedName = null;
                 IsError = false;
                 BannerMessage = $"Kunden '{customer.Name}' er oprettet (Kunde nr. {customer.CustomerId}).";
             }
-            catch (SqlException ex)
+            catch (ArgumentException ex)
             {
-                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
                 IsError = true;
-                BannerMessage = ex.Number == 2627 || ex.Number == 2601
-                    ? "Kunden kunne ikke gemmes. E-mailadressen findes allerede i systemet."
-                    : "Der opstod en teknisk fejl ved oprettelse af kunden. Prøv igen senere.";
+                BannerMessage = $"Kunden kunne ikke gemmes. {CleanMessage(ex.Message)}";
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Beskeden kommer fra repository og er skrevet til brugeren
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                IsError = true;
+                BannerMessage = $"Kunden kunne ikke gemmes. {ex.Message}";
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[LOG] Fejl: {ex.Message}");
                 IsError = true;
-                BannerMessage = "Kunden kunne ikke gemmes. Kontroller de indtastede oplysninger.";
+                BannerMessage = "Der opstod en teknisk fejl ved oprettelse af kunden. Prøv igen senere.";
             }
         }
 
         private void ClearForm()
         {
             ClearFieldsOnly();
+            _duplicateWarnedName = null;
             BannerMessage = string.Empty;
             NameError = string.Empty;
-            EmailError = string.Empty;
             IsError = false;
         }
 
         private void ClearFieldsOnly()
         {
             Name = string.Empty;
-            Cvr = string.Empty;
-            Email = string.Empty;
-            Phone = string.Empty;
             Address = string.Empty;
             PostalCode = string.Empty;
             City = string.Empty;
-            Country = "Danmark";
+        }
+
+        // ArgumentException lægger " (Parameter 'navn')" bag på beskeden. Det skal brugeren ikke se.
+        private static string CleanMessage(string message)
+        {
+            var index = message.IndexOf(" (Parameter", StringComparison.Ordinal);
+            return index >= 0 ? message[..index] : message;
         }
     }
 }

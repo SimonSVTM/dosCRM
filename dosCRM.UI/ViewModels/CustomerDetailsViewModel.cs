@@ -5,6 +5,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 
 namespace dosCRM.UI.ViewModels
 {
@@ -12,6 +13,7 @@ namespace dosCRM.UI.ViewModels
     {
         private readonly IContactPersonRepository _contactPersonRepository;
         private readonly IAssignmentRepository _assignmentRepository;
+        private readonly IAssignmentNoteRepository _noteRepository;
 
         private Customer _customer = new();
         public Customer Customer
@@ -47,13 +49,6 @@ namespace dosCRM.UI.ViewModels
         {
             get => _contactName;
             set => SetField(ref _contactName, value);
-        }
-
-        private string _contactJobTitle = string.Empty;
-        public string ContactJobTitle
-        {
-            get => _contactJobTitle;
-            set => SetField(ref _contactJobTitle, value);
         }
 
         private string _contactEmail = string.Empty;
@@ -148,10 +143,58 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _agreementDocumentPath, value);
         }
 
+        // Noter (hører til en opgave)
+        public ObservableCollection<AssignmentNote> Notes { get; } = new();
+
+        public bool HasNoNotes => Notes.Count == 0;
+
+        private Assignment? _selectedNoteAssignment;
+        public Assignment? SelectedNoteAssignment
+        {
+            get => _selectedNoteAssignment;
+            set
+            {
+                if (SetField(ref _selectedNoteAssignment, value))
+                {
+                    NoteMessage = string.Empty;
+                    IsNoteError = false;
+                    LoadNotes();
+                }
+            }
+        }
+
+        private string _noteText = string.Empty;
+        public string NoteText
+        {
+            get => _noteText;
+            set => SetField(ref _noteText, value);
+        }
+
+        private string _noteMessage = string.Empty;
+        public string NoteMessage
+        {
+            get => _noteMessage;
+            set
+            {
+                if (SetField(ref _noteMessage, value))
+                    OnPropertyChanged(nameof(HasNoteMessage));
+            }
+        }
+
+        public bool HasNoteMessage => !string.IsNullOrWhiteSpace(NoteMessage);
+
+        private bool _isNoteError;
+        public bool IsNoteError
+        {
+            get => _isNoteError;
+            set => SetField(ref _isNoteError, value);
+        }
+
         public RelayCommand SaveContactPersonCommand { get; }
         public RelayCommand BeginEditContactCommand { get; }
         public RelayCommand CancelEditContactCommand { get; }
         public RelayCommand CreateAssignmentCommand { get; }
+        public RelayCommand AddNoteCommand { get; }
 
         private readonly Action<Customer>? _openEditCustomer;
 
@@ -159,18 +202,21 @@ namespace dosCRM.UI.ViewModels
 
         public CustomerDetailsViewModel(
             IContactPersonRepository contactPersonRepository,
-            IAssignmentRepository assignmentRepository)
-            : this(contactPersonRepository, assignmentRepository, null)
+            IAssignmentRepository assignmentRepository,
+            IAssignmentNoteRepository noteRepository)
+            : this(contactPersonRepository, assignmentRepository, noteRepository, null)
         {
         }
 
         public CustomerDetailsViewModel(
             IContactPersonRepository contactPersonRepository,
             IAssignmentRepository assignmentRepository,
+            IAssignmentNoteRepository noteRepository,
             Action<Customer>? openEditCustomer)
         {
             _contactPersonRepository = contactPersonRepository;
             _assignmentRepository = assignmentRepository;
+            _noteRepository = noteRepository;
             _openEditCustomer = openEditCustomer;
 
             EditCustomerCommand = new RelayCommand(
@@ -185,6 +231,7 @@ namespace dosCRM.UI.ViewModels
             });
             CancelEditContactCommand = new RelayCommand(ResetContactForm);
             CreateAssignmentCommand = new RelayCommand(CreateAssignment);
+            AddNoteCommand = new RelayCommand(AddNote);
         }
 
         public void LoadCustomer(Customer customer, string? initialBannerMessage = null)
@@ -206,13 +253,20 @@ namespace dosCRM.UI.ViewModels
                 Assignments.Add(assignment);
 
             OnPropertyChanged(nameof(HasNoAssignment));
+
+            // Noter: start med den nyeste opgave valgt
+            Notes.Clear();
+            NoteText = string.Empty;
+            NoteMessage = string.Empty;
+            IsNoteError = false;
+            SelectedNoteAssignment = Assignments.FirstOrDefault();
+            OnPropertyChanged(nameof(HasNoNotes));
         }
 
         private void BeginEditContact(ContactPerson contact)
         {
             _editingContactPerson = contact;
             ContactName = contact.Name;
-            ContactJobTitle = contact.JobTitle ?? string.Empty;
             ContactEmail = contact.Email ?? string.Empty;
             ContactPhone = contact.Phone ?? string.Empty;
 
@@ -225,7 +279,6 @@ namespace dosCRM.UI.ViewModels
         {
             _editingContactPerson = null;
             ContactName = string.Empty;
-            ContactJobTitle = string.Empty;
             ContactEmail = string.Empty;
             ContactPhone = string.Empty;
 
@@ -251,8 +304,7 @@ namespace dosCRM.UI.ViewModels
         {
             if (string.IsNullOrWhiteSpace(ContactName))
             {
-                IsStatusError = true;
-                StatusMessage = "Kontaktpersonens navn skal udfyldes.";
+                ShowError("Kontaktpersonens navn skal udfyldes.");
                 return;
             }
 
@@ -261,9 +313,8 @@ namespace dosCRM.UI.ViewModels
                 if (_editingContactPerson != null)
                 {
                     _editingContactPerson.Name = ContactName.Trim();
-                    _editingContactPerson.JobTitle = string.IsNullOrWhiteSpace(ContactJobTitle) ? null : ContactJobTitle.Trim();
-                    _editingContactPerson.Email = string.IsNullOrWhiteSpace(ContactEmail) ? null : ContactEmail.Trim();
                     _editingContactPerson.Phone = string.IsNullOrWhiteSpace(ContactPhone) ? null : ContactPhone.Trim();
+                    _editingContactPerson.Email = string.IsNullOrWhiteSpace(ContactEmail) ? null : ContactEmail.Trim();
 
                     _contactPersonRepository.Update(_editingContactPerson);
 
@@ -280,14 +331,7 @@ namespace dosCRM.UI.ViewModels
                     return;
                 }
 
-                var contact = new ContactPerson
-                {
-                    CustomerId = Customer.CustomerId,
-                    Name = ContactName.Trim(),
-                    JobTitle = string.IsNullOrWhiteSpace(ContactJobTitle) ? null : ContactJobTitle.Trim(),
-                    Email = string.IsNullOrWhiteSpace(ContactEmail) ? null : ContactEmail.Trim(),
-                    Phone = string.IsNullOrWhiteSpace(ContactPhone) ? null : ContactPhone.Trim()
-                };
+                var contact = ContactPerson.CreateNew(Customer.CustomerId, ContactName, ContactPhone, ContactEmail);
 
                 _contactPersonRepository.Add(contact);
                 ContactPersons.Insert(0, contact);
@@ -296,11 +340,14 @@ namespace dosCRM.UI.ViewModels
                 IsStatusError = false;
                 StatusMessage = $"Kontaktpersonen '{contact.Name}' blev gemt.";
             }
+            catch (ArgumentException ex)
+            {
+                ShowError(CleanMessage(ex.Message));
+            }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[LOG] Fejl ved gemning/opdatering af kontaktperson: {ex.Message}");
-                IsStatusError = true;
-                StatusMessage = "Kontaktpersonen kunne ikke gemmes. Prøv igen senere.";
+                ShowError("Kontaktpersonen kunne ikke gemmes. Prøv igen senere.");
             }
         }
 
@@ -360,6 +407,9 @@ namespace dosCRM.UI.ViewModels
 
                 ResetAssignmentForm();
 
+                // Den nye opgave er klar til noter
+                SelectedNoteAssignment = assignment;
+
                 IsStatusError = false;
                 StatusMessage = $"Opgaven '{assignment.Title}' og aftalen blev oprettet.";
             }
@@ -374,10 +424,74 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
+        private void LoadNotes()
+        {
+            Notes.Clear();
+
+            if (SelectedNoteAssignment is not null)
+            {
+                try
+                {
+                    foreach (var note in _noteRepository.GetByAssignment(SelectedNoteAssignment.AssignmentId))
+                        Notes.Add(note);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[LOG] Fejl ved hentning af noter: {ex.Message}");
+                    ShowNoteError("Noterne kunne ikke hentes. Prøv igen senere.");
+                }
+            }
+
+            OnPropertyChanged(nameof(HasNoNotes));
+        }
+
+        private void AddNote()
+        {
+            if (SelectedNoteAssignment is null)
+            {
+                ShowNoteError("Vælg en opgave, før du skriver en note.");
+                return;
+            }
+
+            try
+            {
+                var note = AssignmentNote.CreateNew(SelectedNoteAssignment.AssignmentId, NoteText);
+
+                _noteRepository.Add(note);
+                Notes.Insert(0, note);
+                OnPropertyChanged(nameof(HasNoNotes));
+
+                NoteText = string.Empty;
+                IsNoteError = false;
+                NoteMessage = "Noten blev gemt.";
+            }
+            catch (ArgumentException ex)
+            {
+                ShowNoteError(CleanMessage(ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Beskeden kommer fra repository og er skrevet til brugeren
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                ShowNoteError(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[LOG] Fejl ved gemning af note: {ex.Message}");
+                ShowNoteError("Noten kunne ikke gemmes. Prøv igen senere.");
+            }
+        }
+
         private void ShowError(string message)
         {
             IsStatusError = true;
             StatusMessage = message;
+        }
+
+        private void ShowNoteError(string message)
+        {
+            IsNoteError = true;
+            NoteMessage = message;
         }
 
         // ArgumentException lægger " (Parameter 'navn')" bag på beskeden. Det skal brugeren ikke se.

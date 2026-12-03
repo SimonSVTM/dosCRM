@@ -63,9 +63,8 @@ namespace dosCRM.UI.ViewModels
                 ? _allCustomers
                 : _allCustomers.Where(c =>
                     c.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
-                    (c.Cvr?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                    c.Email.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
-                    (c.City?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false));
+                    (c.City?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (c.PostalCode?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false));
 
             foreach (var customer in query)
                 FilteredCustomers.Add(customer);

@@ -30,7 +30,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <TextBlock Text="{Binding Customer.Name}" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
-            <TextBlock Text="Kundeoplysninger, kontaktpersoner og kundens opgaver."
+            <TextBlock Text="Kundeoplysninger, kontaktpersoner, opgaver og noter."
                        Foreground="#6B7280" FontSize="13" Margin="0,4,0,16"/>
 
             <Border Background="#F1F5EC" CornerRadius="8" Padding="14,10" Margin="0,0,0,20">
@@ -59,15 +59,12 @@
                         </DockPanel>
 
                         <TextBlock Text="{Binding Customer.Name}" FontSize="14" FontWeight="Bold" Foreground="#111827" Margin="0,0,0,8"/>
-                        <TextBlock Text="{Binding Customer.Cvr, StringFormat=CVR {0}}" FontSize="12" Foreground="#6B7280" Margin="0,0,0,2"/>
                         <TextBlock Text="{Binding Customer.Address}" FontSize="12" Foreground="#6B7280" Margin="0,0,0,2"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                             <TextBlock Text="{Binding Customer.PostalCode}" FontSize="12" Foreground="#6B7280"/>
                             <TextBlock Text=" " FontSize="12"/>
                             <TextBlock Text="{Binding Customer.City}" FontSize="12" Foreground="#6B7280"/>
                         </StackPanel>
-                        <TextBlock Text="{Binding Customer.Email}" FontSize="12" Foreground="#6B7280" Margin="0,0,0,2"/>
-                        <TextBlock Text="{Binding Customer.Phone}" FontSize="12" Foreground="#6B7280"/>
                     </StackPanel>
                 </Border>
 
@@ -79,8 +76,8 @@
                             <TextBlock Text="Ingen opgaver endnu" FontSize="14" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,6"/>
                             <TextBlock Text="Opret en opgave nedenfor. Aftale og noter hører til den enkelte opgave."
                                        FontSize="12" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,0,0,18"/>
-                            <TextBlock Text="Kunde  →  0 eller flere opgaver  →  én aftale pr. opgave"
-                                       FontSize="11" FontWeight="SemiBold" Foreground="#374151"/>
+                            <TextBlock Text="Kunde  →  0 eller flere opgaver  →  én aftale og 0 eller flere noter pr. opgave"
+                                       FontSize="11" FontWeight="SemiBold" Foreground="#374151" TextWrapping="Wrap"/>
                         </StackPanel>
 
                         <ItemsControl ItemsSource="{Binding Assignments}">
@@ -116,7 +113,7 @@
             </Grid>
 
             <!-- Nederste række: Kontaktpersoner (venstre) + Opret opgave og aftale (højre) -->
-            <Grid>
+            <Grid Margin="0,0,0,20">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.25*"/>
                     <ColumnDefinition Width="20"/>
@@ -144,10 +141,9 @@
 
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" Foreground="#111827"/>
-                                                <TextBlock Text="{Binding JobTitle}" FontSize="12" Foreground="#6B7280" Margin="0,2,0,0"/>
                                                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                                    <TextBlock Text="{Binding Email}" FontSize="12" Foreground="#374151" Margin="0,0,14,0"/>
-                                                    <TextBlock Text="{Binding Phone}" FontSize="12" Foreground="#374151"/>
+                                                    <TextBlock Text="{Binding Phone}" FontSize="12" Foreground="#374151" Margin="0,0,14,0"/>
+                                                    <TextBlock Text="{Binding Email}" FontSize="12" Foreground="#374151"/>
                                                 </StackPanel>
                                             </StackPanel>
                                         </DockPanel>
@@ -158,23 +154,10 @@
 
                         <TextBlock Text="{Binding ContactFormHeading}" FontSize="14" FontWeight="SemiBold" Foreground="#111827" Margin="0,4,0,12"/>
 
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="12"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Navn *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding ContactName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Jobtitel" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding ContactJobTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
-                            </StackPanel>
-                        </Grid>
+                        <StackPanel Margin="0,0,0,10">
+                            <TextBlock Text="Navn *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding ContactName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
+                        </StackPanel>
 
                         <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
@@ -184,13 +167,13 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="E-mail" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding ContactEmail, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
+                                <TextBlock Text="Telefon" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding ContactPhone, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Telefon" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding ContactPhone, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
+                                <TextBlock Text="E-mail" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding ContactEmail, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
                             </StackPanel>
                         </Grid>
 
@@ -282,6 +265,82 @@
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- Noter på opgaven -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock Text="Noter" FontSize="16" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,4"/>
+                    <TextBlock Text="En note hører til én opgave. Vælg opgaven, og skriv noten."
+                               FontSize="12" Foreground="#6B7280" Margin="0,0,0,14"/>
+
+                    <StackPanel Visibility="{Binding HasNoAssignment, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Opret en opgave først. Noter kan kun skrives på en opgave."
+                                   FontSize="12" Foreground="#6B7280"/>
+                    </StackPanel>
+
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasNoAssignment}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+
+                        <TextBlock Text="Opgave" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <ComboBox ItemsSource="{Binding Assignments}"
+                                  DisplayMemberPath="Title"
+                                  SelectedItem="{Binding SelectedNoteAssignment}"
+                                  Height="34" Margin="0,0,0,14"/>
+
+                        <TextBlock Text="Ingen noter på opgaven endnu." FontSize="12" Foreground="#6B7280" Margin="0,0,0,14"
+                                   Visibility="{Binding HasNoNotes, Converter={StaticResource BoolToVis}}"/>
+
+                        <ItemsControl ItemsSource="{Binding Notes}" Margin="0,0,0,14">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="#F3F4F6" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding NoteDate, StringFormat=dd-MM-yyyy}" FontSize="11" FontWeight="SemiBold" Foreground="#6B7280"/>
+                                            <TextBlock Text="{Binding NoteText}" FontSize="13" Foreground="#111827" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Ny note" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding NoteText, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="74" Padding="10,8" TextWrapping="Wrap" AcceptsReturn="True"
+                                 BorderBrush="#D1D5DB" BorderThickness="1" Background="White" Margin="0,0,0,12"/>
+
+                        <TextBlock Text="{Binding NoteMessage}"
+                                   Visibility="{Binding HasNoteMessage, Converter={StaticResource BoolToVis}}"
+                                   FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="#065F46"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsNoteError}" Value="True">
+                                            <Setter Property="Foreground" Value="#B91C1C"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <Button Content="Gem note"
+                                Command="{Binding AddNoteCommand}"
+                                Height="34" Padding="16,0"
+                                HorizontalAlignment="Left"
+                                Background="#1B4332" Foreground="White"
+                                BorderThickness="0" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

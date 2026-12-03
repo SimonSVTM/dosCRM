@@ -24,13 +24,9 @@ namespace dosCRM.Core.Repositories
                 };
 
                 command.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = customer.Name;
-                command.Parameters.Add("@Cvr", SqlDbType.NVarChar, 20).Value = (object?)customer.Cvr ?? DBNull.Value;
-                command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = customer.Email;
-                command.Parameters.Add("@Phone", SqlDbType.NVarChar, 20).Value = (object?)customer.Phone ?? DBNull.Value;
                 command.Parameters.Add("@Address", SqlDbType.NVarChar, 100).Value = (object?)customer.Address ?? DBNull.Value;
                 command.Parameters.Add("@PostalCode", SqlDbType.NVarChar, 10).Value = (object?)customer.PostalCode ?? DBNull.Value;
                 command.Parameters.Add("@City", SqlDbType.NVarChar, 50).Value = (object?)customer.City ?? DBNull.Value;
-                command.Parameters.Add("@Country", SqlDbType.NVarChar, 50).Value = customer.Country;
 
                 var outputId = new SqlParameter("@CustomerId", SqlDbType.Int)
                 {
@@ -46,30 +42,36 @@ namespace dosCRM.Core.Repositories
             catch (SqlException ex)
             {
                 Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                throw new InvalidOperationException("Der opstod en fejl ved gemning af kunden. Prøv igen senere.");
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved gemning af kunden. Prøv igen senere."), ex);
             }
         }
 
         public void Update(Customer customer)
         {
-            using var connection = new SqlConnection(_connectionString);
-            using var command = new SqlCommand("app.usp_Customer_Update", connection)
+            try
             {
-                CommandType = CommandType.StoredProcedure
-            };
+                using var connection = new SqlConnection(_connectionString);
+                using var command = new SqlCommand("app.usp_Customer_Update", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
 
-            command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = customer.CustomerId;
-            command.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = customer.Name;
-            command.Parameters.Add("@Cvr", SqlDbType.NVarChar, 20).Value = (object?)customer.Cvr ?? DBNull.Value;
-            command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = customer.Email;
-            command.Parameters.Add("@Phone", SqlDbType.NVarChar, 20).Value = (object?)customer.Phone ?? DBNull.Value;
-            command.Parameters.Add("@Address", SqlDbType.NVarChar, 100).Value = (object?)customer.Address ?? DBNull.Value;
-            command.Parameters.Add("@PostalCode", SqlDbType.NVarChar, 10).Value = (object?)customer.PostalCode ?? DBNull.Value;
-            command.Parameters.Add("@City", SqlDbType.NVarChar, 50).Value = (object?)customer.City ?? DBNull.Value;
-            command.Parameters.Add("@Country", SqlDbType.NVarChar, 50).Value = customer.Country;
+                command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = customer.CustomerId;
+                command.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = customer.Name;
+                command.Parameters.Add("@Address", SqlDbType.NVarChar, 100).Value = (object?)customer.Address ?? DBNull.Value;
+                command.Parameters.Add("@PostalCode", SqlDbType.NVarChar, 10).Value = (object?)customer.PostalCode ?? DBNull.Value;
+                command.Parameters.Add("@City", SqlDbType.NVarChar, 50).Value = (object?)customer.City ?? DBNull.Value;
 
-            connection.Open();
-            command.ExecuteNonQuery();
+                connection.Open();
+                command.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved opdatering af kunden. Prøv igen senere."), ex);
+            }
         }
 
         public List<Customer> GetAll()
@@ -92,23 +94,23 @@ namespace dosCRM.Core.Repositories
                     {
                         CustomerId = reader.GetInt32(0),
                         Name = reader.GetString(1),
-                        Cvr = reader.IsDBNull(2) ? null : reader.GetString(2),
-                        Email = reader.GetString(3),
-                        Phone = reader.IsDBNull(4) ? null : reader.GetString(4),
-                        Address = reader.IsDBNull(5) ? null : reader.GetString(5),
-                        PostalCode = reader.IsDBNull(6) ? null : reader.GetString(6),
-                        City = reader.IsDBNull(7) ? null : reader.GetString(7),
-                        Country = reader.GetString(8)
+                        Address = reader.IsDBNull(2) ? null : reader.GetString(2),
+                        PostalCode = reader.IsDBNull(3) ? null : reader.GetString(3),
+                        City = reader.IsDBNull(4) ? null : reader.GetString(4)
                     });
                 }
             }
             catch (SqlException ex)
             {
                 Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                throw new InvalidOperationException("Der opstod en fejl ved hentning af kunder. Prøv igen senere.");
+                throw new InvalidOperationException("Der opstod en fejl ved hentning af kunder. Prøv igen senere.", ex);
             }
 
             return result;
         }
+
+        // Fejl 50001-50007 er vores egne, danske beskeder fra procedurerne og kan vises til brugeren.
+        private static string UserMessage(SqlException ex, string fallback) =>
+            ex.Number is >= 50001 and <= 50007 ? ex.Message : fallback;
     }
 }

@@ -31,7 +31,7 @@
                                  VerticalContentAlignment="Center"
                                  BorderBrush="#D1D5DB" BorderThickness="1"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBlock Text="Søger i navn, CVR, e-mail og by"
+                        <TextBlock Text="Søger i navn, by og postnummer"
                                    Foreground="#6B7280" FontSize="12"
                                    VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </DockPanel>
@@ -53,8 +53,8 @@
                                         <StackPanel>
                                             <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="#111827"/>
                                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                <TextBlock Text="{Binding Cvr, StringFormat=CVR {0}}" FontSize="12" Foreground="#6B7280" Margin="0,0,14,0"/>
-                                                <TextBlock Text="{Binding Email}" FontSize="12" Foreground="#374151" Margin="0,0,14,0"/>
+                                                <TextBlock Text="{Binding Address}" FontSize="12" Foreground="#374151" Margin="0,0,14,0"/>
+                                                <TextBlock Text="{Binding PostalCode}" FontSize="12" Foreground="#6B7280" Margin="0,0,4,0"/>
                                                 <TextBlock Text="{Binding City}" FontSize="12" Foreground="#6B7280"/>
                                             </StackPanel>
                                         </StackPanel>
