@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="dcd.md" />
+  </Folder>
   <Project Path="dosCRM.Tests/dosCRM.Tests.csproj" />
   <Project Path="dosCRM.UI/dosCRM.UI.csproj" />
   <Project Path="dosCRM/dosCRM.Core.csproj" />
