@@ -3,13 +3,47 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="DOSConsult" Height="820" Width="1220"
         Background="#F7F8F6">
+
+    <Window.Resources>
+        <Style x:Key="NavCustomers" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#D4DDD7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCustomersActive}" Value="True">
+                    <Setter Property="Background" Value="#DDF796"/>
+                    <Setter Property="Foreground" Value="#0F2419"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="NavContracts" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#D4DDD7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsContractsActive}" Value="True">
+                    <Setter Property="Background" Value="#DDF796"/>
+                    <Setter Property="Foreground" Value="#0F2419"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="220"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Venstre navigation -->
         <Border Grid.Column="0" Background="#0F2419" Padding="16,20">
             <DockPanel LastChildFill="False">
                 <Border DockPanel.Dock="Top" Background="#DDF796" CornerRadius="8" Padding="14,10" Margin="0,0,0,28">
@@ -19,8 +53,8 @@
                 <TextBlock DockPanel.Dock="Top" Text="DIT ARBEJDSRUM" Foreground="#8FA396" FontSize="11" FontWeight="SemiBold" Margin="8,0,0,10"/>
 
                 <Button DockPanel.Dock="Top" Content="Overblik" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
-                <Button DockPanel.Dock="Top" Content="Kunder" Command="{Binding CustomersViewCommand}" Background="#DDF796" Foreground="#0F2419" FontWeight="SemiBold" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
-                <Button DockPanel.Dock="Top" Content="Kontrakter" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
+                <Button DockPanel.Dock="Top" Content="Kunder" Command="{Binding CustomersViewCommand}" Style="{StaticResource NavCustomers}"/>
+                <Button DockPanel.Dock="Top" Content="Kontrakter" Command="{Binding ContractsViewCommand}" Style="{StaticResource NavContracts}"/>
                 <Button DockPanel.Dock="Top" Content="Tidsregistrering" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
                 <Button DockPanel.Dock="Top" Content="Kalender" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
                 <Button DockPanel.Dock="Top" Content="Fakturering" Background="Transparent" Foreground="#D4DDD7" BorderThickness="0" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,2"/>
@@ -33,7 +67,6 @@
             </DockPanel>
         </Border>
 
-        <!-- Hovedindhold -->
         <Grid Grid.Column="1" Margin="32,20">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -41,8 +74,8 @@
             </Grid.RowDefinitions>
 
             <DockPanel Grid.Row="0" Margin="0,0,0,16">
-                <TextBlock Text="Kunder  /  Opret kunde" Foreground="#6B7280" FontSize="12"/>
-                <TextBlock Text="{Binding CurrentDateText}" Foreground="#6B7280" FontSize="12" HorizontalAlignment="Right"/>
+                <TextBlock Text="{Binding CurrentDateText}" DockPanel.Dock="Right" Foreground="#6B7280" FontSize="12" HorizontalAlignment="Right"/>
+                <TextBlock Text="{Binding BreadcrumbText}" Foreground="#6B7280" FontSize="12"/>
             </DockPanel>
 
             <ContentControl Grid.Row="1" Content="{Binding CurrentView}"/>

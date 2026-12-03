@@ -77,7 +77,8 @@ namespace dosCRM.Core.Repositories
             catch (SqlException ex)
             {
                 Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                throw new InvalidOperationException("Der opstod en fejl ved gemning af kontaktperson.", ex);
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved gemning af kontaktperson."), ex);
             }
         }
 
@@ -103,8 +104,13 @@ namespace dosCRM.Core.Repositories
             catch (SqlException ex)
             {
                 Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                throw new InvalidOperationException("Der opstod en fejl ved opdatering af kontaktperson.", ex);
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved opdatering af kontaktperson."), ex);
             }
         }
+
+        // Fejl 50003 og 50005 er vores egne, danske beskeder fra procedurerne og kan vises til brugeren.
+        private static string UserMessage(SqlException ex, string fallback) =>
+            ex.Number is 50003 or 50005 ? ex.Message : fallback;
     }
 }

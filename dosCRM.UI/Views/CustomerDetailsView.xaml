@@ -25,6 +25,15 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Background" Value="White"/>
         </Style>
+
+        <!-- Besked ved et kort: grøn ved succes, rød ved fejl -->
+        <Style x:Key="MessageText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="Foreground" Value="#065F46"/>
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -100,7 +109,7 @@
                                                 </TextBlock>
                                             </Border>
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Bold" Foreground="#111827"/>
+                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Bold" Foreground="#111827" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                             </StackPanel>
                                         </DockPanel>
@@ -156,7 +165,7 @@
 
                         <StackPanel Margin="0,0,0,10">
                             <TextBlock Text="Navn *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                            <TextBox Text="{Binding ContactName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
+                            <TextBox Text="{Binding ContactName, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" Style="{StaticResource InputBoxStyle}"/>
                         </StackPanel>
 
                         <Grid Margin="0,0,0,16">
@@ -168,14 +177,28 @@
 
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Telefon" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding ContactPhone, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
+                                <TextBox Text="{Binding ContactPhone, UpdateSourceTrigger=PropertyChanged}" MaxLength="20" Style="{StaticResource InputBoxStyle}"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="E-mail" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding ContactEmail, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}"/>
+                                <TextBox Text="{Binding ContactEmail, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" Style="{StaticResource InputBoxStyle}"/>
                             </StackPanel>
                         </Grid>
+
+                        <!-- Besked lige over knappen -->
+                        <TextBlock Text="{Binding ContactMessage}"
+                                   Visibility="{Binding HasContactMessage, Converter={StaticResource BoolToVis}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MessageText}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsContactError}" Value="True">
+                                            <Setter Property="Foreground" Value="#B91C1C"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
 
                         <StackPanel Orientation="Horizontal">
                             <Button Content="{Binding ContactSubmitButtonText}"
@@ -201,10 +224,11 @@
                         <TextBlock Text="Opgave" FontSize="13" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,8"/>
 
                         <TextBlock Text="Titel *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                        <TextBox Text="{Binding AssignmentTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}" Margin="0,0,0,12"/>
+                        <TextBox Text="{Binding AssignmentTitle, UpdateSourceTrigger=PropertyChanged}" MaxLength="120" Style="{StaticResource InputBoxStyle}" Margin="0,0,0,12"/>
 
                         <TextBlock Text="Beskrivelse" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
                         <TextBox Text="{Binding AssignmentDescription, UpdateSourceTrigger=PropertyChanged}"
+                                 MaxLength="1000"
                                  Height="74" Padding="10,8" TextWrapping="Wrap" AcceptsReturn="True"
                                  BorderBrush="#D1D5DB" BorderThickness="1" Background="White" Margin="0,0,0,18"/>
 
@@ -248,13 +272,21 @@
                                   Height="34" Margin="0,0,0,12"/>
 
                         <TextBlock Text="Aftaledokument (filsti)" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                        <TextBox Text="{Binding AgreementDocumentPath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}" Margin="0,0,0,18"/>
+                        <TextBox Text="{Binding AgreementDocumentPath, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" Style="{StaticResource InputBoxStyle}" Margin="0,0,0,18"/>
 
-                        <!-- Fejlbesked lige over knappen, så den ses uden at scrolle -->
-                        <TextBlock Text="{Binding StatusMessage}"
-                                   Visibility="{Binding IsStatusError, Converter={StaticResource BoolToVis}}"
-                                   Foreground="#B91C1C" FontSize="12" FontWeight="SemiBold"
-                                   TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <!-- Besked lige over knappen, så den ses uden at scrolle -->
+                        <TextBlock Text="{Binding AssignmentMessage}"
+                                   Visibility="{Binding HasAssignmentMessage, Converter={StaticResource BoolToVis}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MessageText}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAssignmentError}" Value="True">
+                                            <Setter Property="Foreground" Value="#B91C1C"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
 
                         <Button Content="Opret opgave og aftale"
                                 Command="{Binding CreateAssignmentCommand}"
@@ -318,11 +350,9 @@
                                  BorderBrush="#D1D5DB" BorderThickness="1" Background="White" Margin="0,0,0,12"/>
 
                         <TextBlock Text="{Binding NoteMessage}"
-                                   Visibility="{Binding HasNoteMessage, Converter={StaticResource BoolToVis}}"
-                                   FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12">
+                                   Visibility="{Binding HasNoteMessage, Converter={StaticResource BoolToVis}}">
                             <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="#065F46"/>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MessageText}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsNoteError}" Value="True">
                                             <Setter Property="Foreground" Value="#B91C1C"/>

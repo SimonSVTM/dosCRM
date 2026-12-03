@@ -22,18 +22,12 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _customer, value);
         }
 
+        // Banneren øverst på siden (fx "Kunden er oprettet"). Fejl vises ved det kort, de hører til.
         private string _statusMessage = "Kunden er oprettet. Tilføj kontaktpersoner og opret kundens første opgave.";
         public string StatusMessage
         {
             get => _statusMessage;
             set => SetField(ref _statusMessage, value);
-        }
-
-        private bool _isStatusError;
-        public bool IsStatusError
-        {
-            get => _isStatusError;
-            set => SetField(ref _isStatusError, value);
         }
 
         // Kontaktpersoner
@@ -63,6 +57,26 @@ namespace dosCRM.UI.ViewModels
         {
             get => _contactPhone;
             set => SetField(ref _contactPhone, value);
+        }
+
+        private string _contactMessage = string.Empty;
+        public string ContactMessage
+        {
+            get => _contactMessage;
+            set
+            {
+                if (SetField(ref _contactMessage, value))
+                    OnPropertyChanged(nameof(HasContactMessage));
+            }
+        }
+
+        public bool HasContactMessage => !string.IsNullOrWhiteSpace(ContactMessage);
+
+        private bool _isContactError;
+        public bool IsContactError
+        {
+            get => _isContactError;
+            set => SetField(ref _isContactError, value);
         }
 
         // Opgaver
@@ -141,6 +155,26 @@ namespace dosCRM.UI.ViewModels
         {
             get => _agreementDocumentPath;
             set => SetField(ref _agreementDocumentPath, value);
+        }
+
+        private string _assignmentMessage = string.Empty;
+        public string AssignmentMessage
+        {
+            get => _assignmentMessage;
+            set
+            {
+                if (SetField(ref _assignmentMessage, value))
+                    OnPropertyChanged(nameof(HasAssignmentMessage));
+            }
+        }
+
+        public bool HasAssignmentMessage => !string.IsNullOrWhiteSpace(AssignmentMessage);
+
+        private bool _isAssignmentError;
+        public bool IsAssignmentError
+        {
+            get => _isAssignmentError;
+            set => SetField(ref _isAssignmentError, value);
         }
 
         // Noter (hører til en opgave)
@@ -237,12 +271,16 @@ namespace dosCRM.UI.ViewModels
         public void LoadCustomer(Customer customer, string? initialBannerMessage = null)
         {
             Customer = customer;
-            IsStatusError = false;
             StatusMessage = initialBannerMessage
                 ?? "Kunden er oprettet. Tilføj kontaktpersoner og opret kundens første opgave.";
 
             ResetContactForm();
+            ContactMessage = string.Empty;
+            IsContactError = false;
+
             ResetAssignmentForm();
+            AssignmentMessage = string.Empty;
+            IsAssignmentError = false;
 
             ContactPersons.Clear();
             foreach (var cp in _contactPersonRepository.GetByCustomer(customer.CustomerId))
@@ -269,6 +307,8 @@ namespace dosCRM.UI.ViewModels
             ContactName = contact.Name;
             ContactEmail = contact.Email ?? string.Empty;
             ContactPhone = contact.Phone ?? string.Empty;
+            ContactMessage = string.Empty;
+            IsContactError = false;
 
             OnPropertyChanged(nameof(IsEditingContact));
             OnPropertyChanged(nameof(ContactFormHeading));
@@ -302,23 +342,16 @@ namespace dosCRM.UI.ViewModels
 
         private void SaveContactPerson()
         {
-            if (string.IsNullOrWhiteSpace(ContactName))
-            {
-                ShowError("Kontaktpersonens navn skal udfyldes.");
-                return;
-            }
-
             try
             {
+                // Valider først, så en fejl ikke ændrer noget i listen
+                var validated = ContactPerson.CreateNew(Customer.CustomerId, ContactName, ContactPhone, ContactEmail);
+
                 if (_editingContactPerson != null)
                 {
-                    _editingContactPerson.Name = ContactName.Trim();
-                    _editingContactPerson.Phone = string.IsNullOrWhiteSpace(ContactPhone) ? null : ContactPhone.Trim();
-                    _editingContactPerson.Email = string.IsNullOrWhiteSpace(ContactEmail) ? null : ContactEmail.Trim();
+                    validated.ContactPersonId = _editingContactPerson.ContactPersonId;
+                    _contactPersonRepository.Update(validated);
 
-                    _contactPersonRepository.Update(_editingContactPerson);
-
-                    var updatedName = _editingContactPerson.Name;
                     ResetContactForm();
 
                     // Genindlæs kontaktpersoner så alle felter i listen opdateres
@@ -326,64 +359,62 @@ namespace dosCRM.UI.ViewModels
                     foreach (var cp in _contactPersonRepository.GetByCustomer(Customer.CustomerId))
                         ContactPersons.Add(cp);
 
-                    IsStatusError = false;
-                    StatusMessage = $"Kontaktpersonen '{updatedName}' blev opdateret.";
+                    ShowContactSuccess($"Kontaktpersonen '{validated.Name}' blev opdateret.");
                     return;
                 }
 
-                var contact = ContactPerson.CreateNew(Customer.CustomerId, ContactName, ContactPhone, ContactEmail);
-
-                _contactPersonRepository.Add(contact);
-                ContactPersons.Insert(0, contact);
+                _contactPersonRepository.Add(validated);
+                ContactPersons.Insert(0, validated);
                 ResetContactForm();
 
-                IsStatusError = false;
-                StatusMessage = $"Kontaktpersonen '{contact.Name}' blev gemt.";
+                ShowContactSuccess($"Kontaktpersonen '{validated.Name}' blev gemt.");
             }
             catch (ArgumentException ex)
             {
-                ShowError(CleanMessage(ex.Message));
+                ShowContactError(CleanMessage(ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Beskeden kommer fra repository og er skrevet til brugeren
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                ShowContactError(ex.Message);
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[LOG] Fejl ved gemning/opdatering af kontaktperson: {ex.Message}");
-                ShowError("Kontaktpersonen kunne ikke gemmes. Prøv igen senere.");
+                ShowContactError("Kontaktpersonen kunne ikke gemmes. Prøv igen senere.");
             }
         }
 
         private void CreateAssignment()
         {
-            if (string.IsNullOrWhiteSpace(AssignmentTitle))
-            {
-                ShowError("Opgavens titel skal udfyldes.");
-                return;
-            }
-
-            if (ValidFromDate is null)
-            {
-                ShowError("Startdato skal vælges.");
-                return;
-            }
-
-            if (!decimal.TryParse(HourlyRateText, NumberStyles.Number, CultureInfo.CurrentCulture, out var hourlyRate))
-            {
-                ShowError("Timeprisen skal være et tal.");
-                return;
-            }
-
-            decimal? transportRate = null;
-            if (!string.IsNullOrWhiteSpace(TransportHourlyRateText))
-            {
-                if (!decimal.TryParse(TransportHourlyRateText, NumberStyles.Number, CultureInfo.CurrentCulture, out var parsed))
-                {
-                    ShowError("Transporttimeprisen skal være et tal.");
-                    return;
-                }
-                transportRate = parsed;
-            }
-
             try
             {
+                var assignment = Assignment.CreateNew(Customer.CustomerId, AssignmentTitle, AssignmentDescription);
+
+                if (ValidFromDate is null)
+                {
+                    ShowAssignmentError("Startdato skal vælges.");
+                    return;
+                }
+
+                if (!decimal.TryParse(HourlyRateText, NumberStyles.Number, CultureInfo.CurrentCulture, out var hourlyRate))
+                {
+                    ShowAssignmentError("Timeprisen skal være et tal.");
+                    return;
+                }
+
+                decimal? transportRate = null;
+                if (!string.IsNullOrWhiteSpace(TransportHourlyRateText))
+                {
+                    if (!decimal.TryParse(TransportHourlyRateText, NumberStyles.Number, CultureInfo.CurrentCulture, out var parsed))
+                    {
+                        ShowAssignmentError("Transporttimeprisen skal være et tal.");
+                        return;
+                    }
+                    transportRate = parsed;
+                }
+
                 var agreement = Agreement.CreateNew(
                     DateOnly.FromDateTime(ValidFromDate.Value),
                     hourlyRate,
@@ -392,14 +423,6 @@ namespace dosCRM.UI.ViewModels
                     ValidToDate.HasValue ? DateOnly.FromDateTime(ValidToDate.Value) : null,
                     TransportBillable ? transportRate : null,
                     AgreementDocumentPath);
-
-                var assignment = new Assignment
-                {
-                    CustomerId = Customer.CustomerId,
-                    Title = AssignmentTitle.Trim(),
-                    Description = string.IsNullOrWhiteSpace(AssignmentDescription) ? null : AssignmentDescription.Trim(),
-                    IsActive = true
-                };
 
                 _assignmentRepository.Add(assignment, agreement);
                 Assignments.Insert(0, assignment);
@@ -410,17 +433,23 @@ namespace dosCRM.UI.ViewModels
                 // Den nye opgave er klar til noter
                 SelectedNoteAssignment = assignment;
 
-                IsStatusError = false;
-                StatusMessage = $"Opgaven '{assignment.Title}' og aftalen blev oprettet.";
+                IsAssignmentError = false;
+                AssignmentMessage = $"Opgaven '{assignment.Title}' og aftalen blev oprettet.";
             }
             catch (ArgumentException ex)
             {
-                ShowError(CleanMessage(ex.Message));
+                ShowAssignmentError(CleanMessage(ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Beskeden kommer fra repository og er skrevet til brugeren
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                ShowAssignmentError(ex.Message);
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[LOG] Fejl ved oprettelse af opgave og aftale: {ex.Message}");
-                ShowError("Opgaven og aftalen kunne ikke oprettes. Prøv igen senere.");
+                ShowAssignmentError("Opgaven og aftalen kunne ikke oprettes. Prøv igen senere.");
             }
         }
 
@@ -482,10 +511,22 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
-        private void ShowError(string message)
+        private void ShowContactSuccess(string message)
         {
-            IsStatusError = true;
-            StatusMessage = message;
+            IsContactError = false;
+            ContactMessage = message;
+        }
+
+        private void ShowContactError(string message)
+        {
+            IsContactError = true;
+            ContactMessage = message;
+        }
+
+        private void ShowAssignmentError(string message)
+        {
+            IsAssignmentError = true;
+            AssignmentMessage = message;
         }
 
         private void ShowNoteError(string message)

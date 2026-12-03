@@ -4,6 +4,8 @@ namespace dosCRM.Core.Models
 {
     public class Agreement
     {
+        public const int MaxDocumentPathLength = 500;
+
         public int AgreementId { get; set; }
         public int AssignmentId { get; set; }
         public DateOnly ValidFrom { get; set; }
@@ -47,6 +49,10 @@ namespace dosCRM.Core.Models
             if (reportingFrequency != "Weekly" && reportingFrequency != "Biweekly" && reportingFrequency != "Monthly")
                 throw new ArgumentException("Rapporteringsfrekvens skal være Weekly, Biweekly eller Monthly.", nameof(reportingFrequency));
 
+            var cleanPath = string.IsNullOrWhiteSpace(agreementDocumentPath) ? null : agreementDocumentPath.Trim();
+            if (cleanPath is not null && cleanPath.Length > MaxDocumentPathLength)
+                throw new ArgumentException($"Filstien må højst være {MaxDocumentPathLength} tegn.", nameof(agreementDocumentPath));
+
             return new Agreement
             {
                 ValidFrom = validFrom,
@@ -55,7 +61,7 @@ namespace dosCRM.Core.Models
                 TransportBillable = transportBillable,
                 TransportHourlyRate = transportHourlyRate,
                 ReportingFrequency = reportingFrequency,
-                AgreementDocumentPath = string.IsNullOrWhiteSpace(agreementDocumentPath) ? null : agreementDocumentPath.Trim()
+                AgreementDocumentPath = cleanPath
             };
         }
     }

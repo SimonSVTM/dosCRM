@@ -49,6 +49,47 @@ namespace dosCRM.Core.Repositories
             return result;
         }
 
+        public List<AssignmentOverview> GetOverview()
+        {
+            var result = new List<AssignmentOverview>();
+
+            try
+            {
+                using var connection = new SqlConnection(_connectionString);
+                using var command = new SqlCommand("app.usp_Assignment_GetAll", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                connection.Open();
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    result.Add(new AssignmentOverview
+                    {
+                        AssignmentId = reader.GetInt32(0),
+                        CustomerId = reader.GetInt32(1),
+                        CustomerName = reader.GetString(2),
+                        Title = reader.GetString(3),
+                        IsActive = reader.GetBoolean(4),
+                        ValidFrom = DateOnly.FromDateTime(reader.GetDateTime(5)),
+                        ValidTo = reader.IsDBNull(6) ? null : DateOnly.FromDateTime(reader.GetDateTime(6)),
+                        HourlyRate = reader.GetDecimal(7),
+                        TransportBillable = reader.GetBoolean(8),
+                        TransportHourlyRate = reader.IsDBNull(9) ? null : reader.GetDecimal(9),
+                        ReportingFrequency = reader.GetString(10)
+                    });
+                }
+            }
+            catch (SqlException ex)
+            {
+                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                throw new InvalidOperationException("Der opstod en fejl ved hentning af kontrakter.", ex);
+            }
+
+            return result;
+        }
+
         public void Add(Assignment assignment, Agreement agreement)
         {
             try
@@ -97,8 +138,13 @@ namespace dosCRM.Core.Repositories
             catch (SqlException ex)
             {
                 Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                throw new InvalidOperationException("Der opstod en fejl ved oprettelse af opgave og aftale.", ex);
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved oprettelse af opgave og aftale."), ex);
             }
         }
+
+        // Fejl 50004 er vores egen, danske besked fra proceduren og kan vises til brugeren.
+        private static string UserMessage(SqlException ex, string fallback) =>
+            ex.Number == 50004 ? ex.Message : fallback;
     }
 }
