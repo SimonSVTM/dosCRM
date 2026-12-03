@@ -30,14 +30,14 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <TextBlock Text="{Binding Customer.Name}" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
-            <TextBlock Text="Kundeoplysninger, kontaktpersoner og kundens projekter."
+            <TextBlock Text="Kundeoplysninger, kontaktpersoner og kundens opgaver."
                        Foreground="#6B7280" FontSize="13" Margin="0,4,0,16"/>
 
             <Border Background="#F1F5EC" CornerRadius="8" Padding="14,10" Margin="0,0,0,20">
-                <TextBlock Text="{Binding StatusMessage}" Foreground="#1B4332" FontSize="12" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding StatusMessage}" Foreground="#1B4332" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
             </Border>
 
-            <!-- Øverste række: Kundeoplysninger (venstre) + Projekter (højre) -->
+            <!-- Øverste række: Kundeoplysninger (venstre) + Opgaver (højre) -->
             <Grid Margin="0,0,0,20">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1*"/>
@@ -73,13 +73,13 @@
 
                 <Border Grid.Column="2" Style="{StaticResource CardStyle}">
                     <StackPanel>
-                        <TextBlock Text="Projekter" FontSize="16" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,14"/>
+                        <TextBlock Text="Opgaver" FontSize="16" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,14"/>
 
                         <StackPanel Visibility="{Binding HasNoAssignment, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Ingen projekter endnu" FontSize="14" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,6"/>
-                            <TextBlock Text="Opret et projekt nedenfor. Kontrakt, status og noter hører til det enkelte projekt."
+                            <TextBlock Text="Ingen opgaver endnu" FontSize="14" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,6"/>
+                            <TextBlock Text="Opret en opgave nedenfor. Aftale og noter hører til den enkelte opgave."
                                        FontSize="12" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,0,0,18"/>
-                            <TextBlock Text="Kunde  →  0 eller flere projekter  →  én kontrakt pr. projekt"
+                            <TextBlock Text="Kunde  →  0 eller flere opgaver  →  én aftale pr. opgave"
                                        FontSize="11" FontWeight="SemiBold" Foreground="#374151"/>
                         </StackPanel>
 
@@ -89,7 +89,18 @@
                                     <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                                         <DockPanel>
                                             <Border DockPanel.Dock="Right" Background="#F1F5EC" CornerRadius="6" Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                                <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold" Foreground="#1B4332"/>
+                                                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#1B4332">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="Inaktiv"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                    <Setter Property="Text" Value="Aktiv"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                             </Border>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Bold" Foreground="#111827"/>
@@ -104,7 +115,7 @@
                 </Border>
             </Grid>
 
-            <!-- Nederste række: Kontaktpersoner (venstre) + Opret projekt (højre) -->
+            <!-- Nederste række: Kontaktpersoner (venstre) + Opret opgave og aftale (højre) -->
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.25*"/>
@@ -113,7 +124,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Kontaktpersoner -->
-                <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Text="Kontaktpersoner" FontSize="16" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,12"/>
 
@@ -199,10 +210,12 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Opret projekt -->
-                <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                <!-- Opret opgave og aftale -->
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="Opret projekt" FontSize="16" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,14"/>
+                        <TextBlock Text="Opret opgave og aftale" FontSize="16" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,14"/>
+
+                        <TextBlock Text="Opgave" FontSize="13" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,8"/>
 
                         <TextBlock Text="Titel *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
                         <TextBox Text="{Binding AssignmentTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}" Margin="0,0,0,12"/>
@@ -210,17 +223,57 @@
                         <TextBlock Text="Beskrivelse" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
                         <TextBox Text="{Binding AssignmentDescription, UpdateSourceTrigger=PropertyChanged}"
                                  Height="74" Padding="10,8" TextWrapping="Wrap" AcceptsReturn="True"
-                                 BorderBrush="#D1D5DB" BorderThickness="1" Background="White" Margin="0,0,0,12"/>
+                                 BorderBrush="#D1D5DB" BorderThickness="1" Background="White" Margin="0,0,0,18"/>
 
-                        <TextBlock Text="Projektstatus" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                        <ComboBox ItemsSource="{Binding AssignmentStatuses}"
-                                  SelectedItem="{Binding AssignmentStatus}"
-                                  Height="34" Margin="0,0,0,6"/>
+                        <TextBlock Text="Aftale" FontSize="13" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,8"/>
 
-                        <TextBlock Text="Mulige statusser: Aktiv · Afsluttet · Annulleret"
-                                   FontSize="11" Foreground="#6B7280" Margin="0,0,0,18"/>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
 
-                        <Button Content="Opret projekt"
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Gyldig fra *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <DatePicker SelectedDate="{Binding ValidFromDate}" Height="34"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Gyldig til" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <DatePicker SelectedDate="{Binding ValidToDate}" Height="34"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Timepris (kr.) *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding HourlyRateText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}" Margin="0,0,0,12"/>
+
+                        <CheckBox Content="Transport faktureres"
+                                  IsChecked="{Binding TransportBillable}"
+                                  FontSize="12" Margin="0,0,0,8"/>
+
+                        <TextBlock Text="Transporttimepris (kr.)" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding TransportHourlyRateText, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding TransportBillable}"
+                                 Style="{StaticResource InputBoxStyle}" Margin="0,0,0,12"/>
+
+                        <TextBlock Text="Rapporteringsfrekvens *" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <ComboBox ItemsSource="{Binding FrequencyOptions}"
+                                  DisplayMemberPath="Display"
+                                  SelectedValuePath="Value"
+                                  SelectedValue="{Binding ReportingFrequency}"
+                                  Height="34" Margin="0,0,0,12"/>
+
+                        <TextBlock Text="Aftaledokument (filsti)" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding AgreementDocumentPath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBoxStyle}" Margin="0,0,0,18"/>
+
+                        <!-- Fejlbesked lige over knappen, så den ses uden at scrolle -->
+                        <TextBlock Text="{Binding StatusMessage}"
+                                   Visibility="{Binding IsStatusError, Converter={StaticResource BoolToVis}}"
+                                   Foreground="#B91C1C" FontSize="12" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                        <Button Content="Opret opgave og aftale"
                                 Command="{Binding CreateAssignmentCommand}"
                                 Height="34" Padding="16,0"
                                 HorizontalAlignment="Right"

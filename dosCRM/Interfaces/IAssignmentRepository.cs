@@ -6,6 +6,6 @@ namespace dosCRM.Core.Interfaces
     public interface IAssignmentRepository
     {
         List<Assignment> GetByCustomer(int customerId);
-        void Add(Assignment assigment);
+        void Add(Assignment assignment, Agreement agreement);
     }
 }

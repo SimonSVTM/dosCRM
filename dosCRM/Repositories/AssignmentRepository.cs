@@ -7,7 +7,6 @@ using dosCRM.Core.Models;
 
 namespace dosCRM.Core.Repositories
 {
-    
     public class AssignmentRepository : IAssignmentRepository
     {
         private readonly string _connectionString;
@@ -21,7 +20,7 @@ namespace dosCRM.Core.Repositories
             try
             {
                 using var connection = new SqlConnection(_connectionString);
-                using var command = new SqlCommand("app.usp_Project_GetByCustomer", connection)
+                using var command = new SqlCommand("app.usp_Assignment_GetByCustomer", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -37,35 +36,53 @@ namespace dosCRM.Core.Repositories
                         CustomerId = reader.GetInt32(1),
                         Title = reader.GetString(2),
                         Description = reader.IsDBNull(3) ? null : reader.GetString(3),
-                        Status = reader.GetString(4)
+                        IsActive = reader.GetBoolean(4)
                     });
                 }
             }
             catch (SqlException ex)
             {
                 Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                throw new InvalidOperationException("Der opstod en fejl ved hentning af projekter.", ex);
+                throw new InvalidOperationException("Der opstod en fejl ved hentning af opgaver.", ex);
             }
 
             return result;
         }
 
-        public void Add(Assignment project)
+        public void Add(Assignment assignment, Agreement agreement)
         {
             try
             {
                 using var connection = new SqlConnection(_connectionString);
-                using var command = new SqlCommand("app.usp_Project_Create", connection)
+                using var command = new SqlCommand("app.usp_Assignment_Create", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
 
-                command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = project.CustomerId;
-                command.Parameters.Add("@Title", SqlDbType.NVarChar, 120).Value = project.Title;
-                command.Parameters.Add("@Description", SqlDbType.NVarChar, 1000).Value = (object?)project.Description ?? DBNull.Value;
-                command.Parameters.Add("@Status", SqlDbType.NVarChar, 30).Value = project.Status;
+                command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = assignment.CustomerId;
+                command.Parameters.Add("@Title", SqlDbType.NVarChar, 120).Value = assignment.Title;
+                command.Parameters.Add("@Description", SqlDbType.NVarChar, 1000).Value = (object?)assignment.Description ?? DBNull.Value;
 
-                var outputId = new SqlParameter("@ProjectId", SqlDbType.Int)
+                command.Parameters.Add("@ValidFrom", SqlDbType.Date).Value = agreement.ValidFrom.ToDateTime(TimeOnly.MinValue);
+                command.Parameters.Add("@ValidTo", SqlDbType.Date).Value =
+                    agreement.ValidTo.HasValue ? agreement.ValidTo.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value;
+
+                var hourlyRate = command.Parameters.Add("@HourlyRate", SqlDbType.Decimal);
+                hourlyRate.Precision = 18;
+                hourlyRate.Scale = 2;
+                hourlyRate.Value = agreement.HourlyRate;
+
+                command.Parameters.Add("@TransportBillable", SqlDbType.Bit).Value = agreement.TransportBillable;
+
+                var transportRate = command.Parameters.Add("@TransportHourlyRate", SqlDbType.Decimal);
+                transportRate.Precision = 18;
+                transportRate.Scale = 2;
+                transportRate.Value = (object?)agreement.TransportHourlyRate ?? DBNull.Value;
+
+                command.Parameters.Add("@ReportingFrequency", SqlDbType.NVarChar, 20).Value = agreement.ReportingFrequency;
+                command.Parameters.Add("@AgreementDocumentPath", SqlDbType.NVarChar, 500).Value = (object?)agreement.AgreementDocumentPath ?? DBNull.Value;
+
+                var outputId = new SqlParameter("@AssignmentId", SqlDbType.Int)
                 {
                     Direction = ParameterDirection.Output
                 };
@@ -73,12 +90,14 @@ namespace dosCRM.Core.Repositories
 
                 connection.Open();
                 command.ExecuteNonQuery();
-                project.AssignmentId = (int)outputId.Value;
+
+                assignment.AssignmentId = (int)outputId.Value;
+                agreement.AssignmentId = assignment.AssignmentId;
             }
             catch (SqlException ex)
             {
                 Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                throw new InvalidOperationException("Der opstod en fejl ved oprettelse af projekt.", ex);
+                throw new InvalidOperationException("Der opstod en fejl ved oprettelse af opgave og aftale.", ex);
             }
         }
     }

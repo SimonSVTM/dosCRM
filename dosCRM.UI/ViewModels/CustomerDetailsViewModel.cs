@@ -1,10 +1,10 @@
 ﻿using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
-using dosCRM.Core.Repositories;
 using dosCRM.UI.Commands;
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 
 namespace dosCRM.UI.ViewModels
 {
@@ -20,7 +20,7 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _customer, value);
         }
 
-        private string _statusMessage = "Kunden er oprettet. Tilføj kontaktpersoner og opret kundens første projekt.";
+        private string _statusMessage = "Kunden er oprettet. Tilføj kontaktpersoner og opret kundens første opgave.";
         public string StatusMessage
         {
             get => _statusMessage;
@@ -70,9 +70,8 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _contactPhone, value);
         }
 
-        // Projekter
+        // Opgaver
         public ObservableCollection<Assignment> Assignments { get; } = new();
-        public ObservableCollection<string> AssignmentStatuses { get; } = new() { "Aktiv", "Afsluttet", "Annulleret" };
 
         public bool HasNoAssignment => Assignments.Count == 0;
 
@@ -90,11 +89,63 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _assignmentDescription, value);
         }
 
-        private string _assignmentStatus = "Aktiv";
-        public string AssignmentStatus
+        // Aftale (oprettes sammen med opgaven)
+        public record FrequencyOption(string Value, string Display);
+
+        public ObservableCollection<FrequencyOption> FrequencyOptions { get; } = new()
         {
-            get => _assignmentStatus;
-            set => SetField(ref _assignmentStatus, value);
+            new FrequencyOption("Weekly", "Ugentlig"),
+            new FrequencyOption("Biweekly", "Hver 14. dag"),
+            new FrequencyOption("Monthly", "Månedlig")
+        };
+
+        private DateTime? _validFromDate;
+        public DateTime? ValidFromDate
+        {
+            get => _validFromDate;
+            set => SetField(ref _validFromDate, value);
+        }
+
+        private DateTime? _validToDate;
+        public DateTime? ValidToDate
+        {
+            get => _validToDate;
+            set => SetField(ref _validToDate, value);
+        }
+
+        private string _hourlyRateText = string.Empty;
+        public string HourlyRateText
+        {
+            get => _hourlyRateText;
+            set => SetField(ref _hourlyRateText, value);
+        }
+
+        private bool _transportBillable;
+        public bool TransportBillable
+        {
+            get => _transportBillable;
+            set => SetField(ref _transportBillable, value);
+        }
+
+        private string _transportHourlyRateText = string.Empty;
+        public string TransportHourlyRateText
+        {
+            get => _transportHourlyRateText;
+            set => SetField(ref _transportHourlyRateText, value);
+        }
+
+        private string _reportingFrequency = "Weekly";
+        public string ReportingFrequency
+        {
+            get => _reportingFrequency;
+            set => SetField(ref _reportingFrequency, value);
+        }
+
+        private string _agreementDocumentPath = string.Empty;
+        public string AgreementDocumentPath
+        {
+            get => _agreementDocumentPath;
+            set => SetField(ref _agreementDocumentPath, value);
         }
 
         public RelayCommand SaveContactPersonCommand { get; }
@@ -141,17 +192,18 @@ namespace dosCRM.UI.ViewModels
             Customer = customer;
             IsStatusError = false;
             StatusMessage = initialBannerMessage
-                ?? "Kunden er oprettet. Tilføj kontaktpersoner og opret kundens første projekt.";
+                ?? "Kunden er oprettet. Tilføj kontaktpersoner og opret kundens første opgave.";
 
             ResetContactForm();
+            ResetAssignmentForm();
 
             ContactPersons.Clear();
             foreach (var cp in _contactPersonRepository.GetByCustomer(customer.CustomerId))
                 ContactPersons.Add(cp);
 
             Assignments.Clear();
-            foreach (var proj in _assignmentRepository.GetByCustomer(customer.CustomerId))
-                Assignments.Add(proj);
+            foreach (var assignment in _assignmentRepository.GetByCustomer(customer.CustomerId))
+                Assignments.Add(assignment);
 
             OnPropertyChanged(nameof(HasNoAssignment));
         }
@@ -180,6 +232,19 @@ namespace dosCRM.UI.ViewModels
             OnPropertyChanged(nameof(IsEditingContact));
             OnPropertyChanged(nameof(ContactFormHeading));
             OnPropertyChanged(nameof(ContactSubmitButtonText));
+        }
+
+        private void ResetAssignmentForm()
+        {
+            AssignmentTitle = string.Empty;
+            AssignmentDescription = string.Empty;
+            ValidFromDate = null;
+            ValidToDate = null;
+            HourlyRateText = string.Empty;
+            TransportBillable = false;
+            TransportHourlyRateText = string.Empty;
+            ReportingFrequency = "Weekly";
+            AgreementDocumentPath = string.Empty;
         }
 
         private void SaveContactPerson()
@@ -243,40 +308,83 @@ namespace dosCRM.UI.ViewModels
         {
             if (string.IsNullOrWhiteSpace(AssignmentTitle))
             {
-                IsStatusError = true;
-                StatusMessage = "Projekttitel skal udfyldes.";
+                ShowError("Opgavens titel skal udfyldes.");
                 return;
+            }
+
+            if (ValidFromDate is null)
+            {
+                ShowError("Startdato skal vælges.");
+                return;
+            }
+
+            if (!decimal.TryParse(HourlyRateText, NumberStyles.Number, CultureInfo.CurrentCulture, out var hourlyRate))
+            {
+                ShowError("Timeprisen skal være et tal.");
+                return;
+            }
+
+            decimal? transportRate = null;
+            if (!string.IsNullOrWhiteSpace(TransportHourlyRateText))
+            {
+                if (!decimal.TryParse(TransportHourlyRateText, NumberStyles.Number, CultureInfo.CurrentCulture, out var parsed))
+                {
+                    ShowError("Transporttimeprisen skal være et tal.");
+                    return;
+                }
+                transportRate = parsed;
             }
 
             try
             {
+                var agreement = Agreement.CreateNew(
+                    DateOnly.FromDateTime(ValidFromDate.Value),
+                    hourlyRate,
+                    TransportBillable,
+                    ReportingFrequency,
+                    ValidToDate.HasValue ? DateOnly.FromDateTime(ValidToDate.Value) : null,
+                    TransportBillable ? transportRate : null,
+                    AgreementDocumentPath);
+
                 var assignment = new Assignment
                 {
                     CustomerId = Customer.CustomerId,
                     Title = AssignmentTitle.Trim(),
                     Description = string.IsNullOrWhiteSpace(AssignmentDescription) ? null : AssignmentDescription.Trim(),
-                    Status = AssignmentStatus
+                    IsActive = true
                 };
 
-                _assignmentRepository.Add(assignment);
+                _assignmentRepository.Add(assignment, agreement);
                 Assignments.Insert(0, assignment);
                 OnPropertyChanged(nameof(HasNoAssignment));
 
-                AssignmentTitle = string.Empty;
-                AssignmentDescription = string.Empty;
-                AssignmentStatus = "Aktiv";
+                ResetAssignmentForm();
 
                 IsStatusError = false;
-                StatusMessage = $"Projektet '{assignment.Title}' blev oprettet.";
+                StatusMessage = $"Opgaven '{assignment.Title}' og aftalen blev oprettet.";
+            }
+            catch (ArgumentException ex)
+            {
+                ShowError(CleanMessage(ex.Message));
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[LOG] Fejl ved oprettelse af projekt: {ex.Message}");
-                IsStatusError = true;
-                StatusMessage = "Projektet kunne ikke oprettes. Prøv igen senere.";
+                Debug.WriteLine($"[LOG] Fejl ved oprettelse af opgave og aftale: {ex.Message}");
+                ShowError("Opgaven og aftalen kunne ikke oprettes. Prøv igen senere.");
             }
         }
 
+        private void ShowError(string message)
+        {
+            IsStatusError = true;
+            StatusMessage = message;
+        }
 
+        // ArgumentException lægger " (Parameter 'navn')" bag på beskeden. Det skal brugeren ikke se.
+        private static string CleanMessage(string message)
+        {
+            var index = message.IndexOf(" (Parameter", StringComparison.Ordinal);
+            return index >= 0 ? message[..index] : message;
+        }
     }
 }
