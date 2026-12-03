@@ -5,6 +5,8 @@
         Background="#F7F8F6">
 
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
         <Style x:Key="NavCustomers" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#D4DDD7"/>
@@ -70,6 +72,7 @@
         <Grid Grid.Column="1" Margin="32,20">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
@@ -78,7 +81,15 @@
                 <TextBlock Text="{Binding BreadcrumbText}" Foreground="#6B7280" FontSize="12"/>
             </DockPanel>
 
-            <ContentControl Grid.Row="1" Content="{Binding CurrentView}"/>
+            <!-- Fejl, hvis en side ikke kunne åbnes -->
+            <Border Grid.Row="1"
+                    Visibility="{Binding HasErrorMessage, Converter={StaticResource BoolToVis}}"
+                    Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
+                    CornerRadius="6" Padding="12,10" Margin="0,0,0,16">
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="#B91C1C" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </Border>
+
+            <ContentControl Grid.Row="2" Content="{Binding CurrentView}"/>
         </Grid>
     </Grid>
 </Window>

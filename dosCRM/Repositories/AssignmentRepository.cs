@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Diagnostics;
 using Microsoft.Data.SqlClient;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
@@ -30,19 +31,36 @@ namespace dosCRM.Core.Repositories
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
                 {
-                    result.Add(new Assignment
+                    var assignment = new Assignment
                     {
                         AssignmentId = reader.GetInt32(0),
                         CustomerId = reader.GetInt32(1),
                         Title = reader.GetString(2),
                         Description = reader.IsDBNull(3) ? null : reader.GetString(3),
                         IsActive = reader.GetBoolean(4)
-                    });
+                    };
+
+                    // Aftalen er med, hvis opgaven har en (LEFT JOIN giver NULL ellers)
+                    if (!reader.IsDBNull(5))
+                    {
+                        assignment.Agreement = new Agreement
+                        {
+                            AssignmentId = assignment.AssignmentId,
+                            ValidFrom = DateOnly.FromDateTime(reader.GetDateTime(5)),
+                            ValidTo = reader.IsDBNull(6) ? null : DateOnly.FromDateTime(reader.GetDateTime(6)),
+                            HourlyRate = reader.GetDecimal(7),
+                            TransportBillable = reader.GetBoolean(8),
+                            TransportHourlyRate = reader.IsDBNull(9) ? null : reader.GetDecimal(9),
+                            ReportingFrequency = reader.GetString(10)
+                        };
+                    }
+
+                    result.Add(assignment);
                 }
             }
             catch (SqlException ex)
             {
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
                 throw new InvalidOperationException("Der opstod en fejl ved hentning af opgaver.", ex);
             }
 
@@ -83,7 +101,7 @@ namespace dosCRM.Core.Repositories
             }
             catch (SqlException ex)
             {
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
                 throw new InvalidOperationException("Der opstod en fejl ved hentning af kontrakter.", ex);
             }
 
@@ -137,7 +155,7 @@ namespace dosCRM.Core.Repositories
             }
             catch (SqlException ex)
             {
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
                 throw new InvalidOperationException(
                     UserMessage(ex, "Der opstod en fejl ved oprettelse af opgave og aftale."), ex);
             }

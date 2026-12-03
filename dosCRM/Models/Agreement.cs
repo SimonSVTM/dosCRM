@@ -6,6 +6,9 @@ namespace dosCRM.Core.Models
     {
         public const int MaxDocumentPathLength = 500;
 
+        // Øvre grænse for en timepris. Databasen kan gemme langt mere, men et større tal er næsten sikkert en tastefejl.
+        public const decimal MaxHourlyRate = 100_000m;
+
         public int AgreementId { get; set; }
         public int AssignmentId { get; set; }
         public DateOnly ValidFrom { get; set; }
@@ -17,6 +20,20 @@ namespace dosCRM.Core.Models
         public string? AgreementDocumentPath { get; set; }
 
         public Agreement() { }
+
+        // Aktiv fra og med startdato til og med slutdato. Uden slutdato er aftalen åben.
+        public static AgreementStatus GetStatus(DateOnly validFrom, DateOnly? validTo, DateOnly today)
+        {
+            if (today < validFrom)
+                return AgreementStatus.NotStarted;
+
+            if (validTo.HasValue && today > validTo.Value)
+                return AgreementStatus.Expired;
+
+            return AgreementStatus.Active;
+        }
+
+        public AgreementStatus GetStatus(DateOnly today) => GetStatus(ValidFrom, ValidTo, today);
 
         public static Agreement CreateNew(
             DateOnly validFrom,
@@ -33,6 +50,9 @@ namespace dosCRM.Core.Models
             if (hourlyRate < 0)
                 throw new ArgumentException("Timeprisen må ikke være negativ.", nameof(hourlyRate));
 
+            if (hourlyRate > MaxHourlyRate)
+                throw new ArgumentException($"Timeprisen må højst være {MaxHourlyRate:N0} kr.", nameof(hourlyRate));
+
             if (transportBillable)
             {
                 if (transportHourlyRate is null)
@@ -40,6 +60,9 @@ namespace dosCRM.Core.Models
 
                 if (transportHourlyRate < 0)
                     throw new ArgumentException("Transporttimeprisen må ikke være negativ.", nameof(transportHourlyRate));
+
+                if (transportHourlyRate > MaxHourlyRate)
+                    throw new ArgumentException($"Transporttimeprisen må højst være {MaxHourlyRate:N0} kr.", nameof(transportHourlyRate));
             }
             else if (transportHourlyRate is not null)
             {

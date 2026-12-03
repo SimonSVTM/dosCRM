@@ -6,6 +6,10 @@
              mc:Ignorable="d"
              d:DesignHeight="720" d:DesignWidth="960">
 
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <DockPanel Margin="0,0,0,20">
@@ -35,6 +39,15 @@
                                    Foreground="#6B7280" FontSize="12"
                                    VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </DockPanel>
+
+                    <!-- Tom liste: ingen kunder endnu, eller ingen der matcher søgningen -->
+                    <Border Visibility="{Binding HasEmptyMessage, Converter={StaticResource BoolToVis}}"
+                            Background="#F1F5EC" BorderBrush="#E5E7EB" BorderThickness="1"
+                            CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                        <TextBlock Text="{Binding EmptyMessage}"
+                                   Foreground="#1B4332" FontSize="13" FontWeight="SemiBold"
+                                   TextWrapping="Wrap"/>
+                    </Border>
 
                     <ItemsControl ItemsSource="{Binding FilteredCustomers}">
                         <ItemsControl.ItemTemplate>

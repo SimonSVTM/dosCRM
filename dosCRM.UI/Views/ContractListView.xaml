@@ -14,8 +14,8 @@
         <StackPanel>
             <StackPanel Margin="0,0,0,20">
                 <TextBlock Text="Kontrakter" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
-                <TextBlock Text="Alle opgaver med aftale på tværs af kunder. Åbn kunden for at se kontaktpersoner og skrive noter."
-                           Foreground="#6B7280" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                <TextBlock Text="Alle opgaver med deres aftaler. Vælg en række for at åbne kunden."
+                           Foreground="#6B7280" FontSize="13" Margin="0,4,0,0"/>
             </StackPanel>
 
             <Border Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="12" Padding="20">
@@ -30,59 +30,56 @@
                                    VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </DockPanel>
 
+                    <!-- Fejl ved hentning -->
                     <Border Visibility="{Binding HasLoadError, Converter={StaticResource BoolToVis}}"
                             Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
-                            CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
-                        <TextBlock Text="{Binding LoadError}" Foreground="#B91C1C" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                        <TextBlock Text="{Binding LoadError}" Foreground="#B91C1C" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </Border>
 
-                    <StackPanel Visibility="{Binding HasNoContracts, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8">
-                        <TextBlock Text="Ingen kontrakter endnu" FontSize="14" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,6"/>
-                        <TextBlock Text="Åbn en kunde og opret en opgave med aftale. Den dukker op her."
-                                   FontSize="12" Foreground="#6B7280" TextWrapping="Wrap"/>
-                    </StackPanel>
+                    <!-- Ingen kontrakter overhovedet -->
+                    <Border Visibility="{Binding HasNoContracts, Converter={StaticResource BoolToVis}}"
+                            Background="#F1F5EC" BorderBrush="#E5E7EB" BorderThickness="1"
+                            CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                        <TextBlock Text="Der er ingen kontrakter endnu. Opret en opgave med aftale på en kunde."
+                                   Foreground="#1B4332" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </Border>
 
-                    <TextBlock Text="Ingen kontrakter matcher søgningen."
-                               Visibility="{Binding HasNoMatches, Converter={StaticResource BoolToVis}}"
-                               FontSize="12" Foreground="#6B7280" Margin="0,0,0,8"/>
+                    <!-- Ingen match på søgningen -->
+                    <Border Visibility="{Binding HasNoMatches, Converter={StaticResource BoolToVis}}"
+                            Background="#F1F5EC" BorderBrush="#E5E7EB" BorderThickness="1"
+                            CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                        <TextBlock Text="Ingen kontrakter matcher søgningen."
+                                   Foreground="#1B4332" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </Border>
 
                     <ItemsControl ItemsSource="{Binding FilteredContracts}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,10" Background="#FFFFFF">
                                     <DockPanel>
-                                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                            <Border HorizontalAlignment="Right" Background="#F1F5EC" CornerRadius="6" Padding="8,3" Margin="0,0,0,8">
-                                                <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="#6B7280"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                    <Setter Property="Foreground" Value="#1B4332"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-                                            <Button Content="Åbn kunde"
-                                                    Command="{Binding DataContext.OpenCustomerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Height="32" Padding="14,0"
-                                                    Background="#F1F5EC" Foreground="#111827"
-                                                    BorderBrush="#D1D5DB" BorderThickness="1"
-                                                    FontWeight="SemiBold"/>
-                                        </StackPanel>
+                                        <Button DockPanel.Dock="Right"
+                                                Content="Åbn kunde"
+                                                Command="{Binding DataContext.OpenCustomerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Height="32" Padding="14,0"
+                                                Background="#F1F5EC" Foreground="#111827"
+                                                BorderBrush="#D1D5DB" BorderThickness="1"
+                                                FontWeight="SemiBold" VerticalAlignment="Center"/>
+
+                                        <Border DockPanel.Dock="Right" Background="#F1F5EC" CornerRadius="6" Padding="8,3"
+                                                Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" Foreground="#1B4332"/>
+                                        </Border>
 
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="#111827" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding CustomerName}" FontSize="12" Foreground="#6B7280" Margin="0,2,0,0"/>
-                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                                <TextBlock Text="{Binding PeriodText}" FontSize="12" Foreground="#374151" Margin="0,0,14,0"/>
-                                                <TextBlock Text="{Binding PriceText}" FontSize="12" Foreground="#374151" Margin="0,0,14,0"/>
-                                                <TextBlock Text="{Binding TransportText}" FontSize="12" Foreground="#374151" Margin="0,0,14,0"/>
-                                                <TextBlock Text="{Binding FrequencyText}" FontSize="12" Foreground="#374151"/>
+                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="#111827"/>
+                                            <TextBlock Text="{Binding CustomerName}" FontSize="12" Foreground="#374151" Margin="0,2,0,6"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding PeriodText}" FontSize="12" Foreground="#6B7280" Margin="0,0,14,0"/>
+                                                <TextBlock Text="{Binding PriceText}" FontSize="12" Foreground="#6B7280" Margin="0,0,14,0"/>
+                                                <TextBlock Text="{Binding TransportText}" FontSize="12" Foreground="#6B7280" Margin="0,0,14,0"/>
+                                                <TextBlock Text="{Binding FrequencyText}" FontSize="12" Foreground="#6B7280"/>
                                             </StackPanel>
                                         </StackPanel>
                                     </DockPanel>

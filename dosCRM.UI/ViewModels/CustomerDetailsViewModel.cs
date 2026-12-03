@@ -22,8 +22,8 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _customer, value);
         }
 
-        // Banneren øverst på siden (fx "Kunden er oprettet"). Fejl vises ved det kort, de hører til.
-        private string _statusMessage = "Kunden er oprettet. Tilføj kontaktpersoner og opret kundens første opgave.";
+        // Banneren øverst på siden. Fejl vises ved det kort, de hører til.
+        private string _statusMessage = "Her kan du tilføje kontaktpersoner og oprette kundens opgaver.";
         public string StatusMessage
         {
             get => _statusMessage;
@@ -79,8 +79,8 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _isContactError, value);
         }
 
-        // Opgaver
-        public ObservableCollection<Assignment> Assignments { get; } = new();
+        // Opgaver (med aftalens tekster)
+        public ObservableCollection<AssignmentRowViewModel> Assignments { get; } = new();
 
         public bool HasNoAssignment => Assignments.Count == 0;
 
@@ -182,8 +182,8 @@ namespace dosCRM.UI.ViewModels
 
         public bool HasNoNotes => Notes.Count == 0;
 
-        private Assignment? _selectedNoteAssignment;
-        public Assignment? SelectedNoteAssignment
+        private AssignmentRowViewModel? _selectedNoteAssignment;
+        public AssignmentRowViewModel? SelectedNoteAssignment
         {
             get => _selectedNoteAssignment;
             set
@@ -272,7 +272,7 @@ namespace dosCRM.UI.ViewModels
         {
             Customer = customer;
             StatusMessage = initialBannerMessage
-                ?? "Kunden er oprettet. Tilføj kontaktpersoner og opret kundens første opgave.";
+                ?? "Her kan du tilføje kontaktpersoner og oprette kundens opgaver.";
 
             ResetContactForm();
             ContactMessage = string.Empty;
@@ -288,7 +288,7 @@ namespace dosCRM.UI.ViewModels
 
             Assignments.Clear();
             foreach (var assignment in _assignmentRepository.GetByCustomer(customer.CustomerId))
-                Assignments.Add(assignment);
+                Assignments.Add(new AssignmentRowViewModel(assignment));
 
             OnPropertyChanged(nameof(HasNoAssignment));
 
@@ -398,18 +398,18 @@ namespace dosCRM.UI.ViewModels
                     return;
                 }
 
-                if (!decimal.TryParse(HourlyRateText, NumberStyles.Number, CultureInfo.CurrentCulture, out var hourlyRate))
+                if (!TryParseAmount(HourlyRateText, out var hourlyRate))
                 {
-                    ShowAssignmentError("Timeprisen skal være et tal.");
+                    ShowAssignmentError("Timeprisen skal være et tal, fx 850 eller 850,50.");
                     return;
                 }
 
                 decimal? transportRate = null;
                 if (!string.IsNullOrWhiteSpace(TransportHourlyRateText))
                 {
-                    if (!decimal.TryParse(TransportHourlyRateText, NumberStyles.Number, CultureInfo.CurrentCulture, out var parsed))
+                    if (!TryParseAmount(TransportHourlyRateText, out var parsed))
                     {
-                        ShowAssignmentError("Transporttimeprisen skal være et tal.");
+                        ShowAssignmentError("Transporttimeprisen skal være et tal, fx 350 eller 350,50.");
                         return;
                     }
                     transportRate = parsed;
@@ -425,13 +425,15 @@ namespace dosCRM.UI.ViewModels
                     AgreementDocumentPath);
 
                 _assignmentRepository.Add(assignment, agreement);
-                Assignments.Insert(0, assignment);
+
+                var row = new AssignmentRowViewModel(assignment, agreement);
+                Assignments.Insert(0, row);
                 OnPropertyChanged(nameof(HasNoAssignment));
 
                 ResetAssignmentForm();
 
                 // Den nye opgave er klar til noter
-                SelectedNoteAssignment = assignment;
+                SelectedNoteAssignment = row;
 
                 IsAssignmentError = false;
                 AssignmentMessage = $"Opgaven '{assignment.Title}' og aftalen blev oprettet.";
@@ -534,6 +536,15 @@ namespace dosCRM.UI.ViewModels
             IsNoteError = true;
             NoteMessage = message;
         }
+
+        // Et beløb må kun have decimalkomma og evt. minus. Tusindtalsseparator er ikke tilladt,
+        // ellers bliver "800.50" læst som 80050 på dansk.
+        private static bool TryParseAmount(string? text, out decimal value) =>
+            decimal.TryParse(
+                text?.Trim(),
+                NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+                CultureInfo.CurrentCulture,
+                out value);
 
         // ArgumentException lægger " (Parameter 'navn')" bag på beskeden. Det skal brugeren ikke se.
         private static string CleanMessage(string message)

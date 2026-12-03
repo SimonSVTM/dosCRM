@@ -13,6 +13,9 @@ namespace dosCRM.Core.Models
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
 
+        // Opgavens aftale (hentes sammen med opgaven)
+        public Agreement? Agreement { get; set; }
+
         public Assignment() { }
 
         public static Assignment CreateNew(int customerId, string title, string? description = null)

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using dosCRM.Core.Interfaces;
@@ -13,6 +14,12 @@ namespace dosCRM.UI.ViewModels
         private readonly Action<Customer, string?> _navigateBackToDetails;
 
         private Customer _originalCustomer = new();
+
+        // Navne på de ANDRE kunder, til dublet-tjekket
+        private List<string> _otherCustomerNames = new();
+
+        // Navnet, som konsulenten allerede er blevet advaret om (dublet-tjek)
+        private string? _duplicateWarnedName;
 
         private string _name = string.Empty;
         public string Name
@@ -88,7 +95,15 @@ namespace dosCRM.UI.ViewModels
 
         public void LoadCustomer(Customer customer)
         {
+            // Hent først, så en fejl ikke efterlader siden halvt opdateret
+            var otherNames = _customerRepository.GetAll()
+                .Where(c => c.CustomerId != customer.CustomerId)
+                .Select(c => c.Name)
+                .ToList();
+
             _originalCustomer = customer;
+            _otherCustomerNames = otherNames;
+            _duplicateWarnedName = null;
 
             Name = customer.Name;
             Address = customer.Address ?? string.Empty;
@@ -108,6 +123,16 @@ namespace dosCRM.UI.ViewModels
             {
                 NameError = "Kundenavn skal udfyldes.";
                 BannerMessage = "Ændringerne kunne ikke gemmes. Udfyld kundenavn.";
+                return;
+            }
+
+            // Dublet-tjek: advar første gang, gem ved andet tryk på Gem ændringer
+            var trimmedName = Name.Trim();
+            var nameExists = _otherCustomerNames.Any(n => string.Equals(n, trimmedName, StringComparison.OrdinalIgnoreCase));
+            if (nameExists && !string.Equals(_duplicateWarnedName, trimmedName, StringComparison.OrdinalIgnoreCase))
+            {
+                _duplicateWarnedName = trimmedName;
+                BannerMessage = $"Der findes allerede en anden kunde med navnet '{trimmedName}'. Tryk Gem ændringer igen, hvis du vil gemme alligevel.";
                 return;
             }
 

@@ -12,6 +12,9 @@ namespace dosCRM.UI.ViewModels
     {
         private readonly ICustomerRepository _customerRepository;
 
+        // Åbner kundens side efter oprettelse (kunden + besked til banneren)
+        private readonly Action<Customer, string?> _openCustomerDetails;
+
         // Navnet, som konsulenten allerede er blevet advaret om (dublet-tjek, UC-A1 extension 3b)
         private string? _duplicateWarnedName;
 
@@ -85,15 +88,22 @@ namespace dosCRM.UI.ViewModels
         public RelayCommand SaveCustomerCommand { get; }
         public RelayCommand CancelCommand { get; }
 
-        public CreateCustomerViewModel(ICustomerRepository customerRepository)
+        public CreateCustomerViewModel(
+            ICustomerRepository customerRepository,
+            Action<Customer, string?> openCustomerDetails)
         {
             _customerRepository = customerRepository;
+            _openCustomerDetails = openCustomerDetails;
+
             SaveCustomerCommand = new RelayCommand(SaveCustomer);
             CancelCommand = new RelayCommand(ClearForm);
         }
 
+        // Kaldes hver gang siden åbnes: hent kunderne til dublet-tjekket og start med en ren formular
         public void LoadCustomers()
         {
+            ClearForm();
+
             Customers.Clear();
             foreach (var customer in _customerRepository.GetAll())
             {
@@ -126,22 +136,17 @@ namespace dosCRM.UI.ViewModels
                 return;
             }
 
+            Customer customer;
             try
             {
-                var customer = Customer.CreateNew(Name, Address, PostalCode, City);
-
+                customer = Customer.CreateNew(Name, Address, PostalCode, City);
                 _customerRepository.Add(customer);
-                Customers.Add(customer);
-
-                ClearFieldsOnly();
-                _duplicateWarnedName = null;
-                IsError = false;
-                BannerMessage = $"Kunden '{customer.Name}' er oprettet (Kunde nr. {customer.CustomerId}).";
             }
             catch (ArgumentException ex)
             {
                 IsError = true;
                 BannerMessage = $"Kunden kunne ikke gemmes. {CleanMessage(ex.Message)}";
+                return;
             }
             catch (InvalidOperationException ex)
             {
@@ -149,13 +154,21 @@ namespace dosCRM.UI.ViewModels
                 Debug.WriteLine($"[LOG] {ex.Message}");
                 IsError = true;
                 BannerMessage = $"Kunden kunne ikke gemmes. {ex.Message}";
+                return;
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[LOG] Fejl: {ex.Message}");
                 IsError = true;
                 BannerMessage = "Der opstod en teknisk fejl ved oprettelse af kunden. Prøv igen senere.";
+                return;
             }
+
+            // Kunden er gemt: ryd formularen og gå til kundens side (UC-A1 → UC-A4/A2)
+            ClearForm();
+            _openCustomerDetails(
+                customer,
+                $"Kunden '{customer.Name}' er oprettet. Tilføj kontaktpersoner og opret kundens første opgave.");
         }
 
         private void ClearForm()

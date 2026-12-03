@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.Linq;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
@@ -16,8 +15,7 @@ namespace dosCRM.UI.ViewModels
         public int CustomerId { get; }
         public string CustomerName { get; }
         public string Title { get; }
-        public bool IsActive { get; }
-        public string StatusText => IsActive ? "Aktiv" : "Inaktiv";
+        public string StatusText { get; }
         public string PeriodText { get; }
         public string PriceText { get; }
         public string TransportText { get; }
@@ -28,25 +26,15 @@ namespace dosCRM.UI.ViewModels
             CustomerId = overview.CustomerId;
             CustomerName = overview.CustomerName;
             Title = overview.Title;
-            IsActive = overview.IsActive;
 
-            var from = overview.ValidFrom.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
-            var to = overview.ValidTo?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "åben";
-            PeriodText = $"{from} til {to}";
+            // Status følger aftalens periode
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            StatusText = AgreementTexts.Status(Agreement.GetStatus(overview.ValidFrom, overview.ValidTo, today));
 
-            PriceText = $"{overview.HourlyRate.ToString("N2", CultureInfo.CurrentCulture)} kr/t";
-
-            TransportText = overview.TransportBillable && overview.TransportHourlyRate.HasValue
-                ? $"Transport {overview.TransportHourlyRate.Value.ToString("N2", CultureInfo.CurrentCulture)} kr/t"
-                : "Ingen transport";
-
-            FrequencyText = overview.ReportingFrequency switch
-            {
-                "Weekly" => "Ugentlig rapportering",
-                "Biweekly" => "Rapportering hver 14. dag",
-                "Monthly" => "Månedlig rapportering",
-                _ => overview.ReportingFrequency
-            };
+            PeriodText = AgreementTexts.Period(overview.ValidFrom, overview.ValidTo);
+            PriceText = AgreementTexts.Price(overview.HourlyRate);
+            TransportText = AgreementTexts.Transport(overview.TransportBillable, overview.TransportHourlyRate);
+            FrequencyText = AgreementTexts.Frequency(overview.ReportingFrequency);
         }
     }
 

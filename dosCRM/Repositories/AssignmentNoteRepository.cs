@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Diagnostics;
 using Microsoft.Data.SqlClient;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
@@ -41,7 +42,7 @@ namespace dosCRM.Core.Repositories
             }
             catch (SqlException ex)
             {
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
                 throw new InvalidOperationException("Der opstod en fejl ved hentning af noter.", ex);
             }
 
@@ -74,7 +75,7 @@ namespace dosCRM.Core.Repositories
             }
             catch (SqlException ex)
             {
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
                 throw new InvalidOperationException(
                     UserMessage(ex, "Der opstod en fejl ved gemning af noten. Prøv igen senere."), ex);
             }
