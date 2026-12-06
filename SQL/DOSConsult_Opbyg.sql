@@ -122,6 +122,8 @@ BEGIN
     SET @PostalCode = NULLIF(LTRIM(RTRIM(@PostalCode)), N'');
     SET @City       = NULLIF(LTRIM(RTRIM(@City)), N'');
 
+    DECLARE @ExistingCity NVARCHAR(50);
+
     BEGIN TRY
         IF NULLIF(LTRIM(RTRIM(@Name)), N'') IS NULL
             THROW 50001, N'Kundenavn skal udfyldes.', 1;
@@ -131,14 +133,25 @@ BEGIN
 
         BEGIN TRANSACTION;
 
-        -- Nyt postnummer kraever, at byen er angivet (UC-A1, extension 3c)
         IF @PostalCode IS NOT NULL
-           AND NOT EXISTS (SELECT 1 FROM dbo.PostalCode WHERE PostalCode = @PostalCode)
         BEGIN
-            IF @City IS NULL
-                THROW 50002, N'Byen skal angives for et nyt postnummer.', 1;
+            SELECT @ExistingCity = City FROM dbo.PostalCode WHERE PostalCode = @PostalCode;
 
-            INSERT INTO dbo.PostalCode (PostalCode, City) VALUES (@PostalCode, @City);
+            IF @ExistingCity IS NULL
+            BEGIN
+                -- Nyt postnummer kraever, at byen er angivet (UC-A1, extension 3c)
+                IF @City IS NULL
+                    THROW 50002, N'Byen skal angives for et nyt postnummer.', 1;
+
+                INSERT INTO dbo.PostalCode (PostalCode, City) VALUES (@PostalCode, @City);
+            END
+            ELSE IF @City IS NOT NULL AND @City <> @ExistingCity
+            BEGIN
+                -- Postnummeret findes allerede med en anden by
+                DECLARE @CityMessage NVARCHAR(200) = CONCAT(N'Postnummer ', @PostalCode,
+                    N' hører til ', @ExistingCity, N'. Ret byen, eller lad den stå tom.');
+                THROW 50010, @CityMessage, 1;
+            END;
         END;
 
         INSERT INTO dbo.Customer (Name, Address, PostalCode)
@@ -169,6 +182,8 @@ BEGIN
     SET @PostalCode = NULLIF(LTRIM(RTRIM(@PostalCode)), N'');
     SET @City       = NULLIF(LTRIM(RTRIM(@City)), N'');
 
+    DECLARE @ExistingCity NVARCHAR(50);
+
     BEGIN TRY
         IF NULLIF(LTRIM(RTRIM(@Name)), N'') IS NULL
             THROW 50001, N'Kundenavn skal udfyldes.', 1;
@@ -179,12 +194,24 @@ BEGIN
         BEGIN TRANSACTION;
 
         IF @PostalCode IS NOT NULL
-           AND NOT EXISTS (SELECT 1 FROM dbo.PostalCode WHERE PostalCode = @PostalCode)
         BEGIN
-            IF @City IS NULL
-                THROW 50002, N'Byen skal angives for et nyt postnummer.', 1;
+            SELECT @ExistingCity = City FROM dbo.PostalCode WHERE PostalCode = @PostalCode;
 
-            INSERT INTO dbo.PostalCode (PostalCode, City) VALUES (@PostalCode, @City);
+            IF @ExistingCity IS NULL
+            BEGIN
+                -- Nyt postnummer kraever, at byen er angivet (UC-A1, extension 3c)
+                IF @City IS NULL
+                    THROW 50002, N'Byen skal angives for et nyt postnummer.', 1;
+
+                INSERT INTO dbo.PostalCode (PostalCode, City) VALUES (@PostalCode, @City);
+            END
+            ELSE IF @City IS NOT NULL AND @City <> @ExistingCity
+            BEGIN
+                -- Postnummeret findes allerede med en anden by
+                DECLARE @CityMessage NVARCHAR(200) = CONCAT(N'Postnummer ', @PostalCode,
+                    N' hører til ', @ExistingCity, N'. Ret byen, eller lad den stå tom.');
+                THROW 50010, @CityMessage, 1;
+            END;
         END;
 
         UPDATE dbo.Customer
@@ -213,18 +240,6 @@ BEGIN
     FROM dbo.Customer AS c
     LEFT JOIN dbo.PostalCode AS p ON p.PostalCode = c.PostalCode
     ORDER BY c.Name;
-END;
-GO
-
-CREATE OR ALTER PROCEDURE app.usp_Customer_GetById
-    @CustomerId INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SELECT c.CustomerId, c.Name, c.Address, c.PostalCode, p.City
-    FROM dbo.Customer AS c
-    LEFT JOIN dbo.PostalCode AS p ON p.PostalCode = c.PostalCode
-    WHERE c.CustomerId = @CustomerId;
 END;
 GO
 
@@ -300,15 +315,35 @@ GO
 -- PROCEDURER: OPGAVE OG AFTALE
 -- ------------------------------------------------------------
 
+-- Opgaver for én kunde, med aftalens datoer og priser (til kundesiden)
 CREATE OR ALTER PROCEDURE app.usp_Assignment_GetByCustomer
     @CustomerId INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT AssignmentId, CustomerId, Title, Description, IsActive
-    FROM dbo.Assignment
-    WHERE CustomerId = @CustomerId
-    ORDER BY AssignmentId DESC;
+    SELECT a.AssignmentId, a.CustomerId, a.Title, a.Description, a.IsActive,
+           g.ValidFrom, g.ValidTo, g.HourlyRate,
+           g.TransportBillable, g.TransportHourlyRate, g.ReportingFrequency,
+           g.AgreementDocumentPath
+    FROM dbo.Assignment AS a
+    LEFT JOIN dbo.Agreement AS g ON g.AssignmentId = a.AssignmentId
+    WHERE a.CustomerId = @CustomerId
+    ORDER BY a.AssignmentId DESC;
+END;
+GO
+
+-- Alle opgaver med aftale paa tvaers af kunder (til siden Kontrakter)
+CREATE OR ALTER PROCEDURE app.usp_Assignment_GetAll
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT a.AssignmentId, a.CustomerId, c.Name, a.Title, a.IsActive,
+           g.ValidFrom, g.ValidTo, g.HourlyRate,
+           g.TransportBillable, g.TransportHourlyRate, g.ReportingFrequency
+    FROM dbo.Assignment AS a
+    JOIN dbo.Customer   AS c ON c.CustomerId   = a.CustomerId
+    JOIN dbo.Agreement  AS g ON g.AssignmentId = a.AssignmentId
+    ORDER BY c.Name, a.AssignmentId DESC;
 END;
 GO
 
@@ -347,6 +382,56 @@ BEGIN
         VALUES (@AssignmentId, @ValidFrom, @ValidTo, @HourlyRate,
                 @TransportBillable, @TransportHourlyRate,
                 @ReportingFrequency, NULLIF(LTRIM(RTRIM(@AgreementDocumentPath)), N''));
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- Retter opgave OG aftale i én transaktion (IsActive roeres ikke)
+CREATE OR ALTER PROCEDURE app.usp_Assignment_Update
+    @AssignmentId          INT,
+    @Title                 NVARCHAR(120),
+    @Description           NVARCHAR(1000) = NULL,
+    @ValidFrom             DATE,
+    @ValidTo               DATE = NULL,
+    @HourlyRate            DECIMAL(18,2),
+    @TransportBillable     BIT,
+    @TransportHourlyRate   DECIMAL(18,2) = NULL,
+    @ReportingFrequency    NVARCHAR(20),
+    @AgreementDocumentPath NVARCHAR(500) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        IF NULLIF(LTRIM(RTRIM(@Title)), N'') IS NULL
+            THROW 50004, N'Opgavens titel skal udfyldes.', 1;
+
+        BEGIN TRANSACTION;
+
+        UPDATE dbo.Assignment
+        SET Title       = LTRIM(RTRIM(@Title)),
+            Description = NULLIF(LTRIM(RTRIM(@Description)), N'')
+        WHERE AssignmentId = @AssignmentId;
+
+        IF @@ROWCOUNT = 0
+            THROW 50008, N'Opgaven findes ikke.', 1;
+
+        UPDATE dbo.Agreement
+        SET ValidFrom             = @ValidFrom,
+            ValidTo               = @ValidTo,
+            HourlyRate            = @HourlyRate,
+            TransportBillable     = @TransportBillable,
+            TransportHourlyRate   = @TransportHourlyRate,
+            ReportingFrequency    = @ReportingFrequency,
+            AgreementDocumentPath = NULLIF(LTRIM(RTRIM(@AgreementDocumentPath)), N'')
+        WHERE AssignmentId = @AssignmentId;
 
         COMMIT TRANSACTION;
     END TRY
@@ -407,8 +492,10 @@ END;
 GO
 
 -- ------------------------------------------------------------
--- RYD OP: gamle procedurer fra tidligere versioner
+-- RYD OP: procedurer, der ikke bruges laengere
 -- ------------------------------------------------------------
+DROP PROCEDURE IF EXISTS app.usp_Customer_GetById;
+GO
 DROP PROCEDURE IF EXISTS app.usp_Project_Create;
 GO
 DROP PROCEDURE IF EXISTS app.usp_Project_GetByCustomer;
