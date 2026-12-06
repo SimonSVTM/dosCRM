@@ -63,8 +63,7 @@
 
                 <StackPanel DockPanel.Dock="Bottom">
                     <Separator Background="#253D30" Margin="0,0,0,12"/>
-                    <TextBlock Text="Dorte Sørensen" Foreground="White" FontWeight="SemiBold" FontSize="13"/>
-                    <TextBlock Text="Selvstændig konsulent" Foreground="#8FA396" FontSize="11"/>
+                    <TextBlock Text="Selvstændig konsulent" Foreground="White" FontWeight="SemiBold" FontSize="13"/>
                 </StackPanel>
             </DockPanel>
         </Border>

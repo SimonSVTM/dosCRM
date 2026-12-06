@@ -42,6 +42,10 @@ namespace dosCRM.Core.Models
             if (cleanCity is not null && cleanCity.Length > MaxCityLength)
                 throw new ArgumentException($"By må højst være {MaxCityLength} tegn.", nameof(city));
 
+            // Byen gemmes sammen med postnummeret, så en by uden postnummer ville forsvinde
+            if (cleanCity is not null && cleanPostalCode is null)
+                throw new ArgumentException("By kan kun angives sammen med et postnummer.", nameof(city));
+
             return new Customer
             {
                 Name = cleanName,

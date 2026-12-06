@@ -13,6 +13,7 @@ namespace dosCRM.UI.ViewModels
     public class ContractRowViewModel
     {
         public int CustomerId { get; }
+        public int AssignmentId { get; }
         public string CustomerName { get; }
         public string Title { get; }
         public string StatusText { get; }
@@ -24,6 +25,7 @@ namespace dosCRM.UI.ViewModels
         public ContractRowViewModel(AssignmentOverview overview)
         {
             CustomerId = overview.CustomerId;
+            AssignmentId = overview.AssignmentId;
             CustomerName = overview.CustomerName;
             Title = overview.Title;
 
@@ -42,6 +44,7 @@ namespace dosCRM.UI.ViewModels
     {
         private readonly IAssignmentRepository _assignmentRepository;
         private readonly Action<int> _openCustomer;
+        private readonly Action<int, int> _openAgreementEditor;
 
         private List<ContractRowViewModel> _allContracts = new();
         public ObservableCollection<ContractRowViewModel> FilteredContracts { get; } = new();
@@ -80,16 +83,28 @@ namespace dosCRM.UI.ViewModels
         public bool HasLoadError => !string.IsNullOrWhiteSpace(LoadError);
 
         public RelayCommand OpenCustomerCommand { get; }
+        public RelayCommand OpenEditAgreementCommand { get; }
 
-        public ContractListViewModel(IAssignmentRepository assignmentRepository, Action<int> openCustomer)
+        public ContractListViewModel(
+            IAssignmentRepository assignmentRepository,
+            Action<int> openCustomer,
+            Action<int, int> openAgreementEditor)
         {
             _assignmentRepository = assignmentRepository;
             _openCustomer = openCustomer;
+            _openAgreementEditor = openAgreementEditor;
 
             OpenCustomerCommand = new RelayCommand(parameter =>
             {
                 if (parameter is ContractRowViewModel row)
                     _openCustomer(row.CustomerId);
+            });
+
+            // Åbner kundens side med redigeringsvinduet for netop denne aftale
+            OpenEditAgreementCommand = new RelayCommand(parameter =>
+            {
+                if (parameter is ContractRowViewModel row)
+                    _openAgreementEditor(row.CustomerId, row.AssignmentId);
             });
         }
 

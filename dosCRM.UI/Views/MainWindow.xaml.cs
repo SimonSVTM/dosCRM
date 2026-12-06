@@ -8,12 +8,18 @@ namespace dosCRM.UI.Views
 {
     public partial class MainWindow : Window
     {
+        private const string DefaultConnectionString =
+            "Server=localhost;Database=DOSConsult;Trusted_Connection=True;TrustServerCertificate=True;";
+
         public MainWindow()
         {
             InitializeComponent();
 
-            var connectionString = Environment.GetEnvironmentVariable("DOSCRM_CONN")
-                ?? throw new InvalidOperationException("Miljøvariablen DOSCRM_CONN er ikke sat.");
+            // Miljøvariablen DOSCRM_CONN kan pege på en anden server. Er den ikke sat
+            // (fx når programmet startes uden for Visual Studio), bruges den lokale SQL Server.
+            var connectionString = Environment.GetEnvironmentVariable("DOSCRM_CONN");
+            if (string.IsNullOrWhiteSpace(connectionString))
+                connectionString = DefaultConnectionString;
 
             ICustomerRepository customerRepository = new CustomerRepository(connectionString);
             IContactPersonRepository contactPersonRepository = new ContactPersonRepository(connectionString);

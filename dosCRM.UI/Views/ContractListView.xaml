@@ -5,19 +5,16 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
              d:DesignHeight="720" d:DesignWidth="960">
-
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
-
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <StackPanel Margin="0,0,0,20">
                 <TextBlock Text="Aftaler" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
-                <TextBlock Text="Alle opgaver med deres aftaler. Vælg en række for at åbne kunden."
+                <TextBlock Text="Alle opgaver med deres aftaler. Vælg Rediger aftale for at rette en aftale, eller Åbn kunde for at se kunden."
                            Foreground="#6B7280" FontSize="13" Margin="0,4,0,0"/>
             </StackPanel>
-
             <Border Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="12" Padding="20">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,16">
@@ -59,19 +56,25 @@
                                 <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,10" Background="#FFFFFF">
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right"
+                                                Content="Rediger aftale"
+                                                Command="{Binding DataContext.OpenEditAgreementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Height="32" Padding="14,0"
+                                                Background="#1B4332" Foreground="White"
+                                                BorderThickness="0"
+                                                FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Right"
                                                 Content="Åbn kunde"
                                                 Command="{Binding DataContext.OpenCustomerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
-                                                Height="32" Padding="14,0"
+                                                Height="32" Padding="14,0" Margin="0,0,8,0"
                                                 Background="#F1F5EC" Foreground="#111827"
                                                 BorderBrush="#D1D5DB" BorderThickness="1"
                                                 FontWeight="SemiBold" VerticalAlignment="Center"/>
-
                                         <Border DockPanel.Dock="Right" Background="#F1F5EC" CornerRadius="6" Padding="8,3"
                                                 Margin="0,0,12,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" Foreground="#1B4332"/>
                                         </Border>
-
                                         <StackPanel>
                                             <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="#111827"/>
                                             <TextBlock Text="{Binding CustomerName}" FontSize="12" Foreground="#374151" Margin="0,2,0,6"/>

@@ -87,7 +87,14 @@ namespace dosCRM.Tests
         public void CreateNew_ByForLang_Afvises()
         {
             Assert.ThrowsExactly<ArgumentException>(() =>
-                Customer.CreateNew("Nordlys ApS", city: new string('a', Customer.MaxCityLength + 1)));
+                Customer.CreateNew("Nordlys ApS", postalCode: "2100", city: new string('a', Customer.MaxCityLength + 1)));
+        }
+
+        [TestMethod]
+        public void CreateNew_ByUdenPostnummer_Afvises()
+        {
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                Customer.CreateNew("Nordlys ApS", city: "København Ø"));
         }
 
         [TestMethod]

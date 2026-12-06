@@ -85,7 +85,10 @@ namespace dosCRM.UI.ViewModels
                 assignmentRepository,
                 noteRepository,
                 OpenEditCustomer);
-            _contractListViewModel = new ContractListViewModel(assignmentRepository, OpenCustomerById);
+            _contractListViewModel = new ContractListViewModel(
+                assignmentRepository,
+                OpenCustomerById,
+                OpenAgreementEditor);
 
             CustomersViewCommand = new RelayCommand(OpenCustomerList);
             ContractsViewCommand = new RelayCommand(OpenContractList);
@@ -137,6 +140,20 @@ namespace dosCRM.UI.ViewModels
             var customer = _customerRepository.GetAll().FirstOrDefault(c => c.CustomerId == customerId);
             if (customer is not null)
                 OpenCustomerDetails(customer);
+        });
+
+        // Fra Aftaler: åbn kunden og vis redigeringsvinduet for den valgte aftale
+        private void OpenAgreementEditor(int customerId, int assignmentId) => Navigate(() =>
+        {
+            var customer = _customerRepository.GetAll().FirstOrDefault(c => c.CustomerId == customerId);
+            if (customer is null)
+                return;
+
+            OpenCustomerDetails(customer);
+
+            var row = _customerDetailsViewModel.Assignments.FirstOrDefault(a => a.AssignmentId == assignmentId);
+            if (row is not null)
+                _customerDetailsViewModel.OpenEditAgreementCommand.Execute(row);
         });
 
         private void OpenCreateCustomer() => Navigate(() =>
