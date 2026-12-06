@@ -22,7 +22,7 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _customer, value);
         }
 
-        // Banneren øverst på siden. Fejl vises ved det kort, de hører til.
+        // Banneren øverst på siden. Viser også, at noget er gemt, når en dialog lukkes.
         private string _statusMessage = "Her kan du tilføje kontaktpersoner og oprette kundens opgaver.";
         public string StatusMessage
         {
@@ -30,13 +30,22 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _statusMessage, value);
         }
 
-        // Kontaktpersoner
+        // ---------------- Kontaktpersoner ----------------
         public ObservableCollection<ContactPerson> ContactPersons { get; } = new();
+
+        private bool _isContactDialogOpen;
+        public bool IsContactDialogOpen
+        {
+            get => _isContactDialogOpen;
+            set => SetField(ref _isContactDialogOpen, value);
+        }
 
         private ContactPerson? _editingContactPerson;
         public bool IsEditingContact => _editingContactPerson != null;
         public string ContactFormHeading => IsEditingContact ? "Rediger kontaktperson" : "Tilføj kontaktperson";
         public string ContactSubmitButtonText => IsEditingContact ? "Opdater kontaktperson" : "Gem kontaktperson";
+
+        public bool HasNoContacts => ContactPersons.Count == 0;
 
         private string _contactName = string.Empty;
         public string ContactName
@@ -59,6 +68,7 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _contactPhone, value);
         }
 
+        // Fejlbesked i dialogen
         private string _contactMessage = string.Empty;
         public string ContactMessage
         {
@@ -79,10 +89,17 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _isContactError, value);
         }
 
-        // Opgaver (med aftalens tekster)
+        // ---------------- Opgaver og aftaler ----------------
         public ObservableCollection<AssignmentRowViewModel> Assignments { get; } = new();
 
         public bool HasNoAssignment => Assignments.Count == 0;
+
+        private bool _isAssignmentDialogOpen;
+        public bool IsAssignmentDialogOpen
+        {
+            get => _isAssignmentDialogOpen;
+            set => SetField(ref _isAssignmentDialogOpen, value);
+        }
 
         private string _assignmentTitle = string.Empty;
         public string AssignmentTitle
@@ -157,6 +174,7 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _agreementDocumentPath, value);
         }
 
+        // Fejlbesked i dialogen
         private string _assignmentMessage = string.Empty;
         public string AssignmentMessage
         {
@@ -177,24 +195,132 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _isAssignmentError, value);
         }
 
-        // Noter (hører til en opgave)
+        // ---------------- Rediger aftale ----------------
+        // Før startdatoen kan alt rettes. Fra startdatoen kan kun slutdato og filsti rettes.
+        private bool _isEditAgreementDialogOpen;
+        public bool IsEditAgreementDialogOpen
+        {
+            get => _isEditAgreementDialogOpen;
+            set => SetField(ref _isEditAgreementDialogOpen, value);
+        }
+
+        // Den opgave, hvis aftale dialogen retter
+        private AssignmentRowViewModel? _editAgreementRow;
+        public AssignmentRowViewModel? EditAgreementRow
+        {
+            get => _editAgreementRow;
+            private set => SetField(ref _editAgreementRow, value);
+        }
+
+        // Aftalen er startet: startdato, pris, transport og frekvens er låst
+        private bool _isEditTermsLocked;
+        public bool IsEditTermsLocked
+        {
+            get => _isEditTermsLocked;
+            private set
+            {
+                if (SetField(ref _isEditTermsLocked, value))
+                {
+                    OnPropertyChanged(nameof(CanEditTerms));
+                    OnPropertyChanged(nameof(CanEditTransportRate));
+                }
+            }
+        }
+
+        public bool CanEditTerms => !IsEditTermsLocked;
+        public bool CanEditTransportRate => CanEditTerms && EditTransportBillable;
+
+        private DateTime? _editValidFromDate;
+        public DateTime? EditValidFromDate
+        {
+            get => _editValidFromDate;
+            set => SetField(ref _editValidFromDate, value);
+        }
+
+        private DateTime? _editValidToDate;
+        public DateTime? EditValidToDate
+        {
+            get => _editValidToDate;
+            set => SetField(ref _editValidToDate, value);
+        }
+
+        private string _editHourlyRateText = string.Empty;
+        public string EditHourlyRateText
+        {
+            get => _editHourlyRateText;
+            set => SetField(ref _editHourlyRateText, value);
+        }
+
+        private bool _editTransportBillable;
+        public bool EditTransportBillable
+        {
+            get => _editTransportBillable;
+            set
+            {
+                if (SetField(ref _editTransportBillable, value))
+                    OnPropertyChanged(nameof(CanEditTransportRate));
+            }
+        }
+
+        private string _editTransportHourlyRateText = string.Empty;
+        public string EditTransportHourlyRateText
+        {
+            get => _editTransportHourlyRateText;
+            set => SetField(ref _editTransportHourlyRateText, value);
+        }
+
+        private string _editReportingFrequency = "Weekly";
+        public string EditReportingFrequency
+        {
+            get => _editReportingFrequency;
+            set => SetField(ref _editReportingFrequency, value);
+        }
+
+        private string _editDocumentPath = string.Empty;
+        public string EditDocumentPath
+        {
+            get => _editDocumentPath;
+            set => SetField(ref _editDocumentPath, value);
+        }
+
+        private string _editAgreementMessage = string.Empty;
+        public string EditAgreementMessage
+        {
+            get => _editAgreementMessage;
+            set
+            {
+                if (SetField(ref _editAgreementMessage, value))
+                    OnPropertyChanged(nameof(HasEditAgreementMessage));
+            }
+        }
+
+        public bool HasEditAgreementMessage => !string.IsNullOrWhiteSpace(EditAgreementMessage);
+
+        private bool _isEditAgreementError;
+        public bool IsEditAgreementError
+        {
+            get => _isEditAgreementError;
+            set => SetField(ref _isEditAgreementError, value);
+        }
+
+        // ---------------- Noter (hører til en opgave) ----------------
         public ObservableCollection<AssignmentNote> Notes { get; } = new();
 
         public bool HasNoNotes => Notes.Count == 0;
 
-        private AssignmentRowViewModel? _selectedNoteAssignment;
-        public AssignmentRowViewModel? SelectedNoteAssignment
+        private bool _isNotesDialogOpen;
+        public bool IsNotesDialogOpen
         {
-            get => _selectedNoteAssignment;
-            set
-            {
-                if (SetField(ref _selectedNoteAssignment, value))
-                {
-                    NoteMessage = string.Empty;
-                    IsNoteError = false;
-                    LoadNotes();
-                }
-            }
+            get => _isNotesDialogOpen;
+            set => SetField(ref _isNotesDialogOpen, value);
+        }
+
+        // Den opgave, hvis noter dialogen viser
+        private AssignmentRowViewModel? _notesAssignment;
+        public AssignmentRowViewModel? NotesAssignment
+        {
+            get => _notesAssignment;
+            private set => SetField(ref _notesAssignment, value);
         }
 
         private string _noteText = string.Empty;
@@ -224,11 +350,24 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _isNoteError, value);
         }
 
+        // ---------------- Kommandoer ----------------
+        public RelayCommand OpenAddContactCommand { get; }
         public RelayCommand SaveContactPersonCommand { get; }
         public RelayCommand BeginEditContactCommand { get; }
-        public RelayCommand CancelEditContactCommand { get; }
+        public RelayCommand CancelContactCommand { get; }
+
+        public RelayCommand OpenCreateAssignmentCommand { get; }
         public RelayCommand CreateAssignmentCommand { get; }
+        public RelayCommand CancelAssignmentCommand { get; }
+
+        public RelayCommand OpenEditAgreementCommand { get; }
+        public RelayCommand SaveAgreementCommand { get; }
+        public RelayCommand CancelEditAgreementCommand { get; }
+        public RelayCommand ClearEndDateCommand { get; }
+
+        public RelayCommand OpenNotesCommand { get; }
         public RelayCommand AddNoteCommand { get; }
+        public RelayCommand CloseNotesCommand { get; }
 
         private readonly Action<Customer>? _openEditCustomer;
 
@@ -257,15 +396,35 @@ namespace dosCRM.UI.ViewModels
                 () => _openEditCustomer?.Invoke(Customer),
                 () => _openEditCustomer != null);
 
+            OpenAddContactCommand = new RelayCommand(OpenAddContact);
             SaveContactPersonCommand = new RelayCommand(SaveContactPerson);
             BeginEditContactCommand = new RelayCommand(parameter =>
             {
                 if (parameter is ContactPerson contact)
                     BeginEditContact(contact);
             });
-            CancelEditContactCommand = new RelayCommand(ResetContactForm);
+            CancelContactCommand = new RelayCommand(CloseContactDialog);
+
+            OpenCreateAssignmentCommand = new RelayCommand(OpenCreateAssignment);
             CreateAssignmentCommand = new RelayCommand(CreateAssignment);
+            CancelAssignmentCommand = new RelayCommand(CloseAssignmentDialog);
+
+            OpenEditAgreementCommand = new RelayCommand(parameter =>
+            {
+                if (parameter is AssignmentRowViewModel row)
+                    OpenEditAgreement(row);
+            });
+            SaveAgreementCommand = new RelayCommand(SaveAgreement);
+            CancelEditAgreementCommand = new RelayCommand(CloseEditAgreementDialog);
+            ClearEndDateCommand = new RelayCommand(() => EditValidToDate = null);
+
+            OpenNotesCommand = new RelayCommand(parameter =>
+            {
+                if (parameter is AssignmentRowViewModel row)
+                    OpenNotes(row);
+            });
             AddNoteCommand = new RelayCommand(AddNote);
+            CloseNotesCommand = new RelayCommand(CloseNotesDialog);
         }
 
         public void LoadCustomer(Customer customer, string? initialBannerMessage = null)
@@ -274,31 +433,30 @@ namespace dosCRM.UI.ViewModels
             StatusMessage = initialBannerMessage
                 ?? "Her kan du tilføje kontaktpersoner og oprette kundens opgaver.";
 
-            ResetContactForm();
-            ContactMessage = string.Empty;
-            IsContactError = false;
-
-            ResetAssignmentForm();
-            AssignmentMessage = string.Empty;
-            IsAssignmentError = false;
+            // Alle dialoger starter lukkede og tomme
+            CloseContactDialog();
+            CloseAssignmentDialog();
+            CloseEditAgreementDialog();
+            CloseNotesDialog();
 
             ContactPersons.Clear();
             foreach (var cp in _contactPersonRepository.GetByCustomer(customer.CustomerId))
                 ContactPersons.Add(cp);
+            OnPropertyChanged(nameof(HasNoContacts));
 
             Assignments.Clear();
             foreach (var assignment in _assignmentRepository.GetByCustomer(customer.CustomerId))
                 Assignments.Add(new AssignmentRowViewModel(assignment));
-
             OnPropertyChanged(nameof(HasNoAssignment));
+        }
 
-            // Noter: start med den nyeste opgave valgt
-            Notes.Clear();
-            NoteText = string.Empty;
-            NoteMessage = string.Empty;
-            IsNoteError = false;
-            SelectedNoteAssignment = Assignments.FirstOrDefault();
-            OnPropertyChanged(nameof(HasNoNotes));
+        // ---------------- Kontaktperson-dialog ----------------
+        private void OpenAddContact()
+        {
+            ResetContactForm();
+            ContactMessage = string.Empty;
+            IsContactError = false;
+            IsContactDialogOpen = true;
         }
 
         private void BeginEditContact(ContactPerson contact)
@@ -313,6 +471,8 @@ namespace dosCRM.UI.ViewModels
             OnPropertyChanged(nameof(IsEditingContact));
             OnPropertyChanged(nameof(ContactFormHeading));
             OnPropertyChanged(nameof(ContactSubmitButtonText));
+
+            IsContactDialogOpen = true;
         }
 
         private void ResetContactForm()
@@ -327,17 +487,19 @@ namespace dosCRM.UI.ViewModels
             OnPropertyChanged(nameof(ContactSubmitButtonText));
         }
 
-        private void ResetAssignmentForm()
+        private void CloseContactDialog()
         {
-            AssignmentTitle = string.Empty;
-            AssignmentDescription = string.Empty;
-            ValidFromDate = null;
-            ValidToDate = null;
-            HourlyRateText = string.Empty;
-            TransportBillable = false;
-            TransportHourlyRateText = string.Empty;
-            ReportingFrequency = "Weekly";
-            AgreementDocumentPath = string.Empty;
+            ResetContactForm();
+            ContactMessage = string.Empty;
+            IsContactError = false;
+            IsContactDialogOpen = false;
+        }
+
+        // Gemt: luk dialogen og vis beskeden i banneren
+        private void FinishContactDialog(string successMessage)
+        {
+            CloseContactDialog();
+            StatusMessage = successMessage;
         }
 
         private void SaveContactPerson()
@@ -352,22 +514,21 @@ namespace dosCRM.UI.ViewModels
                     validated.ContactPersonId = _editingContactPerson.ContactPersonId;
                     _contactPersonRepository.Update(validated);
 
-                    ResetContactForm();
-
                     // Genindlæs kontaktpersoner så alle felter i listen opdateres
                     ContactPersons.Clear();
                     foreach (var cp in _contactPersonRepository.GetByCustomer(Customer.CustomerId))
                         ContactPersons.Add(cp);
+                    OnPropertyChanged(nameof(HasNoContacts));
 
-                    ShowContactSuccess($"Kontaktpersonen '{validated.Name}' blev opdateret.");
+                    FinishContactDialog($"Kontaktpersonen '{validated.Name}' blev opdateret.");
                     return;
                 }
 
                 _contactPersonRepository.Add(validated);
                 ContactPersons.Insert(0, validated);
-                ResetContactForm();
+                OnPropertyChanged(nameof(HasNoContacts));
 
-                ShowContactSuccess($"Kontaktpersonen '{validated.Name}' blev gemt.");
+                FinishContactDialog($"Kontaktpersonen '{validated.Name}' blev gemt.");
             }
             catch (ArgumentException ex)
             {
@@ -384,6 +545,36 @@ namespace dosCRM.UI.ViewModels
                 Debug.WriteLine($"[LOG] Fejl ved gemning/opdatering af kontaktperson: {ex.Message}");
                 ShowContactError("Kontaktpersonen kunne ikke gemmes. Prøv igen senere.");
             }
+        }
+
+        // ---------------- Opgave-og-aftale-dialog ----------------
+        private void OpenCreateAssignment()
+        {
+            ResetAssignmentForm();
+            AssignmentMessage = string.Empty;
+            IsAssignmentError = false;
+            IsAssignmentDialogOpen = true;
+        }
+
+        private void ResetAssignmentForm()
+        {
+            AssignmentTitle = string.Empty;
+            AssignmentDescription = string.Empty;
+            ValidFromDate = null;
+            ValidToDate = null;
+            HourlyRateText = string.Empty;
+            TransportBillable = false;
+            TransportHourlyRateText = string.Empty;
+            ReportingFrequency = "Weekly";
+            AgreementDocumentPath = string.Empty;
+        }
+
+        private void CloseAssignmentDialog()
+        {
+            ResetAssignmentForm();
+            AssignmentMessage = string.Empty;
+            IsAssignmentError = false;
+            IsAssignmentDialogOpen = false;
         }
 
         private void CreateAssignment()
@@ -426,17 +617,11 @@ namespace dosCRM.UI.ViewModels
 
                 _assignmentRepository.Add(assignment, agreement);
 
-                var row = new AssignmentRowViewModel(assignment, agreement);
-                Assignments.Insert(0, row);
+                Assignments.Insert(0, new AssignmentRowViewModel(assignment, agreement));
                 OnPropertyChanged(nameof(HasNoAssignment));
 
-                ResetAssignmentForm();
-
-                // Den nye opgave er klar til noter
-                SelectedNoteAssignment = row;
-
-                IsAssignmentError = false;
-                AssignmentMessage = $"Opgaven '{assignment.Title}' og aftalen blev oprettet.";
+                CloseAssignmentDialog();
+                StatusMessage = $"Opgaven '{assignment.Title}' og aftalen blev oprettet.";
             }
             catch (ArgumentException ex)
             {
@@ -455,15 +640,166 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
+        // ---------------- Rediger-aftale-dialog ----------------
+        private void OpenEditAgreement(AssignmentRowViewModel row)
+        {
+            var agreement = row.Agreement;
+            if (agreement is null)
+                return;
+
+            EditAgreementRow = row;
+
+            EditValidFromDate = agreement.ValidFrom.ToDateTime(TimeOnly.MinValue);
+            EditValidToDate = agreement.ValidTo?.ToDateTime(TimeOnly.MinValue);
+            EditHourlyRateText = agreement.HourlyRate.ToString("0.00", CultureInfo.CurrentCulture);
+            EditTransportBillable = agreement.TransportBillable;
+            EditTransportHourlyRateText = agreement.TransportHourlyRate?.ToString("0.00", CultureInfo.CurrentCulture) ?? string.Empty;
+            EditReportingFrequency = agreement.ReportingFrequency;
+            EditDocumentPath = agreement.AgreementDocumentPath ?? string.Empty;
+
+            IsEditTermsLocked = agreement.HasStarted(DateOnly.FromDateTime(DateTime.Today));
+
+            EditAgreementMessage = string.Empty;
+            IsEditAgreementError = false;
+            IsEditAgreementDialogOpen = true;
+        }
+
+        private void CloseEditAgreementDialog()
+        {
+            IsEditAgreementDialogOpen = false;
+            EditAgreementRow = null;
+            IsEditTermsLocked = false;
+            EditValidFromDate = null;
+            EditValidToDate = null;
+            EditHourlyRateText = string.Empty;
+            EditTransportBillable = false;
+            EditTransportHourlyRateText = string.Empty;
+            EditReportingFrequency = "Weekly";
+            EditDocumentPath = string.Empty;
+            EditAgreementMessage = string.Empty;
+            IsEditAgreementError = false;
+        }
+
+        private void SaveAgreement()
+        {
+            var row = EditAgreementRow;
+            if (row?.Agreement is null)
+            {
+                ShowEditAgreementError("Der er ikke valgt nogen aftale.");
+                return;
+            }
+
+            try
+            {
+                if (EditValidFromDate is null)
+                {
+                    ShowEditAgreementError("Startdato skal vælges.");
+                    return;
+                }
+
+                if (!TryParseAmount(EditHourlyRateText, out var hourlyRate))
+                {
+                    ShowEditAgreementError("Timeprisen skal være et tal, fx 850 eller 850,50.");
+                    return;
+                }
+
+                decimal? transportRate = null;
+                if (!string.IsNullOrWhiteSpace(EditTransportHourlyRateText))
+                {
+                    if (!TryParseAmount(EditTransportHourlyRateText, out var parsed))
+                    {
+                        ShowEditAgreementError("Transporttimeprisen skal være et tal, fx 350 eller 350,50.");
+                        return;
+                    }
+                    transportRate = parsed;
+                }
+
+                // Arbejd på en kopi, så aftalen i listen først ændres, når databasen har gemt
+                var current = row.Agreement;
+                var updated = new Agreement
+                {
+                    AgreementId = current.AgreementId,
+                    AssignmentId = current.AssignmentId,
+                    ValidFrom = current.ValidFrom,
+                    ValidTo = current.ValidTo,
+                    HourlyRate = current.HourlyRate,
+                    TransportBillable = current.TransportBillable,
+                    TransportHourlyRate = current.TransportHourlyRate,
+                    ReportingFrequency = current.ReportingFrequency,
+                    AgreementDocumentPath = current.AgreementDocumentPath
+                };
+
+                updated.Update(
+                    DateOnly.FromDateTime(DateTime.Today),
+                    DateOnly.FromDateTime(EditValidFromDate.Value),
+                    EditValidToDate.HasValue ? DateOnly.FromDateTime(EditValidToDate.Value) : null,
+                    hourlyRate,
+                    EditTransportBillable,
+                    EditTransportBillable ? transportRate : null,
+                    EditReportingFrequency,
+                    EditDocumentPath);
+
+                _assignmentRepository.UpdateAgreement(updated);
+
+                // Gemt: erstat rækken, så periode, pris og status vises rigtigt
+                row.Assignment.Agreement = updated;
+                var index = Assignments.IndexOf(row);
+                if (index >= 0)
+                    Assignments[index] = new AssignmentRowViewModel(row.Assignment, updated);
+
+                var title = row.Title;
+                CloseEditAgreementDialog();
+                StatusMessage = $"Aftalen på '{title}' blev rettet.";
+            }
+            catch (ArgumentException ex)
+            {
+                ShowEditAgreementError(CleanMessage(ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Beskeden kommer fra repository og er skrevet til brugeren
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                ShowEditAgreementError(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[LOG] Fejl ved rettelse af aftale: {ex.Message}");
+                ShowEditAgreementError("Aftalen kunne ikke rettes. Prøv igen senere.");
+            }
+        }
+
+        // ---------------- Note-dialog ----------------
+        private void OpenNotes(AssignmentRowViewModel row)
+        {
+            NotesAssignment = row;
+            NoteText = string.Empty;
+            NoteMessage = string.Empty;
+            IsNoteError = false;
+
+            LoadNotes();
+            IsNotesDialogOpen = true;
+        }
+
+        private void CloseNotesDialog()
+        {
+            IsNotesDialogOpen = false;
+            NotesAssignment = null;
+            Notes.Clear();
+            NoteText = string.Empty;
+            NoteMessage = string.Empty;
+            IsNoteError = false;
+            OnPropertyChanged(nameof(HasNoNotes));
+        }
+
         private void LoadNotes()
         {
             Notes.Clear();
 
-            if (SelectedNoteAssignment is not null)
+            if (NotesAssignment is not null)
             {
                 try
                 {
-                    foreach (var note in _noteRepository.GetByAssignment(SelectedNoteAssignment.AssignmentId))
+                    foreach (var note in _noteRepository.GetByAssignment(NotesAssignment.AssignmentId))
                         Notes.Add(note);
                 }
                 catch (Exception ex)
@@ -478,15 +814,15 @@ namespace dosCRM.UI.ViewModels
 
         private void AddNote()
         {
-            if (SelectedNoteAssignment is null)
+            if (NotesAssignment is null)
             {
-                ShowNoteError("Vælg en opgave, før du skriver en note.");
+                ShowNoteError("Der er ikke valgt nogen opgave.");
                 return;
             }
 
             try
             {
-                var note = AssignmentNote.CreateNew(SelectedNoteAssignment.AssignmentId, NoteText);
+                var note = AssignmentNote.CreateNew(NotesAssignment.AssignmentId, NoteText);
 
                 _noteRepository.Add(note);
                 Notes.Insert(0, note);
@@ -513,12 +849,6 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
-        private void ShowContactSuccess(string message)
-        {
-            IsContactError = false;
-            ContactMessage = message;
-        }
-
         private void ShowContactError(string message)
         {
             IsContactError = true;
@@ -529,6 +859,12 @@ namespace dosCRM.UI.ViewModels
         {
             IsAssignmentError = true;
             AssignmentMessage = message;
+        }
+
+        private void ShowEditAgreementError(string message)
+        {
+            IsEditAgreementError = true;
+            EditAgreementMessage = message;
         }
 
         private void ShowNoteError(string message)

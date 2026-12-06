@@ -8,5 +8,8 @@ namespace dosCRM.Core.Interfaces
         List<Assignment> GetByCustomer(int customerId);
         List<AssignmentOverview> GetOverview();
         void Add(Assignment assignment, Agreement agreement);
+
+        // Retter aftalens slutdato og filsti (aftalen findes via AssignmentId)
+        void UpdateAgreement(Agreement agreement);
     }
 }

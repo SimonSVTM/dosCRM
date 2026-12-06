@@ -146,5 +146,248 @@ namespace dosCRM.Tests
 
             Assert.AreEqual(AgreementStatus.Active, status);
         }
+
+        // ---------------- Rediger aftale ----------------
+        // Før startdatoen kan alt rettes. Fra startdatoen kan kun slutdato og filsti rettes.
+
+        private static readonly DateOnly FoerStart = new(2025, 12, 1);
+        private static readonly DateOnly EfterStart = new(2026, 3, 1);
+
+        private static Agreement NyAftale() =>
+            Agreement.CreateNew(Start, 800m, true, "Monthly",
+                validTo: new DateOnly(2026, 6, 30),
+                transportHourlyRate: 350m,
+                agreementDocumentPath: @"C:\aftaler\gammel.pdf");
+
+        // Retter kun slutdato og filsti og lader resten stå uændret
+        private static void RetSlutOgSti(Agreement agreement, DateOnly today, DateOnly? validTo, string? path) =>
+            agreement.Update(today, agreement.ValidFrom, validTo, agreement.HourlyRate,
+                agreement.TransportBillable, agreement.TransportHourlyRate,
+                agreement.ReportingFrequency, path);
+
+        // ----- Før startdatoen -----
+        [TestMethod]
+        public void Update_FoerStart_AlleFelterKanRettes()
+        {
+            var agreement = NyAftale();
+
+            agreement.Update(FoerStart, new DateOnly(2026, 2, 1), new DateOnly(2026, 12, 31),
+                900m, false, null, "Weekly", @"C:\aftaler\ny.pdf");
+
+            Assert.AreEqual(new DateOnly(2026, 2, 1), agreement.ValidFrom);
+            Assert.AreEqual(new DateOnly(2026, 12, 31), agreement.ValidTo);
+            Assert.AreEqual(900m, agreement.HourlyRate);
+            Assert.IsFalse(agreement.TransportBillable);
+            Assert.IsNull(agreement.TransportHourlyRate);
+            Assert.AreEqual("Weekly", agreement.ReportingFrequency);
+            Assert.AreEqual(@"C:\aftaler\ny.pdf", agreement.AgreementDocumentPath);
+        }
+
+        [TestMethod]
+        public void Update_DagenFoerStartdato_PrisKanRettes()
+        {
+            var agreement = NyAftale();
+
+            agreement.Update(Start.AddDays(-1), Start, agreement.ValidTo, 950m,
+                agreement.TransportBillable, agreement.TransportHourlyRate,
+                agreement.ReportingFrequency, agreement.AgreementDocumentPath);
+
+            Assert.AreEqual(950m, agreement.HourlyRate);
+        }
+
+        [TestMethod]
+        public void Update_FoerStart_SlutdatoFoerNyStartdato_AfvisesOgAendrerIngenting()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                agreement.Update(FoerStart, new DateOnly(2026, 7, 1), new DateOnly(2026, 6, 30),
+                    900m, true, 350m, "Monthly", agreement.AgreementDocumentPath));
+
+            Assert.AreEqual(Start, agreement.ValidFrom);
+            Assert.AreEqual(800m, agreement.HourlyRate);
+        }
+
+        [TestMethod]
+        public void Update_FoerStart_NegativTimepris_AfvisesOgAendrerIngenting()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                agreement.Update(FoerStart, Start, agreement.ValidTo, -1m, true, 350m, "Monthly", null));
+
+            Assert.AreEqual(800m, agreement.HourlyRate);
+            Assert.AreEqual(@"C:\aftaler\gammel.pdf", agreement.AgreementDocumentPath);
+        }
+
+        [TestMethod]
+        public void Update_FoerStart_FakturerbarTransportUdenPris_Afvises()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                agreement.Update(FoerStart, Start, agreement.ValidTo, 800m, true, null, "Monthly", null));
+        }
+
+        [TestMethod]
+        public void Update_FoerStart_UgyldigFrekvens_Afvises()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                agreement.Update(FoerStart, Start, agreement.ValidTo, 800m, true, 350m, "Daglig", null));
+
+            Assert.AreEqual("Monthly", agreement.ReportingFrequency);
+        }
+
+        // ----- Fra startdatoen: kun slutdato og filsti -----
+        [TestMethod]
+        public void Update_Startet_NySlutdato_GemmerSlutdato()
+        {
+            var agreement = NyAftale();
+
+            RetSlutOgSti(agreement, EfterStart, new DateOnly(2026, 12, 31), agreement.AgreementDocumentPath);
+
+            Assert.AreEqual(new DateOnly(2026, 12, 31), agreement.ValidTo);
+        }
+
+        [TestMethod]
+        public void Update_Startet_ForkortetSlutdato_GemmerSlutdato()
+        {
+            var agreement = NyAftale();
+
+            RetSlutOgSti(agreement, EfterStart, new DateOnly(2026, 4, 30), agreement.AgreementDocumentPath);
+
+            Assert.AreEqual(new DateOnly(2026, 4, 30), agreement.ValidTo);
+        }
+
+        [TestMethod]
+        public void Update_Startet_FjernSlutdato_GoerAftalenAaben()
+        {
+            var agreement = NyAftale();
+
+            RetSlutOgSti(agreement, EfterStart, null, agreement.AgreementDocumentPath);
+
+            Assert.IsNull(agreement.ValidTo);
+        }
+
+        [TestMethod]
+        public void Update_Startet_SlutdatoFoerStartdato_AfvisesOgAendrerIngenting()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                RetSlutOgSti(agreement, EfterStart, new DateOnly(2025, 12, 31), @"C:\aftaler\ny.pdf"));
+
+            Assert.AreEqual(new DateOnly(2026, 6, 30), agreement.ValidTo);
+            Assert.AreEqual(@"C:\aftaler\gammel.pdf", agreement.AgreementDocumentPath);
+        }
+
+        // Forlængelse efter udløb gør aftalen aktiv igen (status følger perioden)
+        [TestMethod]
+        public void Update_Startet_ForlaengelseEfterUdloeb_ErAktivIgen()
+        {
+            var agreement = NyAftale();
+            var today = new DateOnly(2026, 9, 1);
+            Assert.AreEqual(AgreementStatus.Expired, agreement.GetStatus(today));
+
+            RetSlutOgSti(agreement, today, new DateOnly(2026, 12, 31), agreement.AgreementDocumentPath);
+
+            Assert.AreEqual(AgreementStatus.Active, agreement.GetStatus(today));
+        }
+
+        [TestMethod]
+        public void Update_Startet_FilstiMedMellemrum_Trimmes()
+        {
+            var agreement = NyAftale();
+
+            RetSlutOgSti(agreement, EfterStart, agreement.ValidTo, @"  C:\aftaler\ny.pdf  ");
+
+            Assert.AreEqual(@"C:\aftaler\ny.pdf", agreement.AgreementDocumentPath);
+        }
+
+        [TestMethod]
+        public void Update_Startet_TomFilsti_BlivNull()
+        {
+            var agreement = NyAftale();
+
+            RetSlutOgSti(agreement, EfterStart, agreement.ValidTo, "   ");
+
+            Assert.IsNull(agreement.AgreementDocumentPath);
+        }
+
+        [TestMethod]
+        public void Update_Startet_FilstiForLang_AfvisesOgAendrerIngenting()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                RetSlutOgSti(agreement, EfterStart, new DateOnly(2026, 12, 31),
+                    new string('a', Agreement.MaxDocumentPathLength + 1)));
+
+            Assert.AreEqual(new DateOnly(2026, 6, 30), agreement.ValidTo);
+            Assert.AreEqual(@"C:\aftaler\gammel.pdf", agreement.AgreementDocumentPath);
+        }
+
+        // ----- Fra startdatoen: det låste afvises -----
+        [TestMethod]
+        public void Update_Startet_AendretPris_AfvisesOgAendrerIngenting()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                agreement.Update(EfterStart, Start, agreement.ValidTo, 900m, true, 350m, "Monthly", null));
+
+            Assert.AreEqual(800m, agreement.HourlyRate);
+            Assert.AreEqual(@"C:\aftaler\gammel.pdf", agreement.AgreementDocumentPath);
+        }
+
+        [TestMethod]
+        public void Update_Startet_AendretStartdato_Afvises()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                agreement.Update(EfterStart, new DateOnly(2026, 2, 1), agreement.ValidTo,
+                    800m, true, 350m, "Monthly", agreement.AgreementDocumentPath));
+
+            Assert.AreEqual(Start, agreement.ValidFrom);
+        }
+
+        [TestMethod]
+        public void Update_Startet_AendretTransport_Afvises()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                agreement.Update(EfterStart, Start, agreement.ValidTo,
+                    800m, true, 400m, "Monthly", agreement.AgreementDocumentPath));
+
+            Assert.AreEqual(350m, agreement.TransportHourlyRate);
+        }
+
+        [TestMethod]
+        public void Update_Startet_AendretFrekvens_Afvises()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                agreement.Update(EfterStart, Start, agreement.ValidTo,
+                    800m, true, 350m, "Weekly", agreement.AgreementDocumentPath));
+
+            Assert.AreEqual("Monthly", agreement.ReportingFrequency);
+        }
+
+        // Grænsen: på selve startdatoen er aftalen startet og pris, m.m. er låst
+        [TestMethod]
+        public void Update_PaaStartdatoen_PrisErLaast()
+        {
+            var agreement = NyAftale();
+
+            Assert.ThrowsExactly<ArgumentException>(() =>
+                agreement.Update(Start, Start, agreement.ValidTo, 900m, true, 350m, "Monthly", null));
+
+            Assert.AreEqual(800m, agreement.HourlyRate);
+        }
     }
 }

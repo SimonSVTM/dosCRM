@@ -13,7 +13,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <StackPanel Margin="0,0,0,20">
-                <TextBlock Text="Kontrakter" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
+                <TextBlock Text="Aftaler" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
                 <TextBlock Text="Alle opgaver med deres aftaler. Vælg en række for at åbne kunden."
                            Foreground="#6B7280" FontSize="13" Margin="0,4,0,0"/>
             </StackPanel>
@@ -37,11 +37,11 @@
                         <TextBlock Text="{Binding LoadError}" Foreground="#B91C1C" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </Border>
 
-                    <!-- Ingen kontrakter overhovedet -->
+                    <!-- Ingen aftaler overhovedet -->
                     <Border Visibility="{Binding HasNoContracts, Converter={StaticResource BoolToVis}}"
                             Background="#F1F5EC" BorderBrush="#E5E7EB" BorderThickness="1"
                             CornerRadius="8" Padding="16" Margin="0,0,0,10">
-                        <TextBlock Text="Der er ingen kontrakter endnu. Opret en opgave med aftale på en kunde."
+                        <TextBlock Text="Der er ingen aftaler endnu. Opret en opgave med aftale på en kunde."
                                    Foreground="#1B4332" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </Border>
 
@@ -49,7 +49,7 @@
                     <Border Visibility="{Binding HasNoMatches, Converter={StaticResource BoolToVis}}"
                             Background="#F1F5EC" BorderBrush="#E5E7EB" BorderThickness="1"
                             CornerRadius="8" Padding="16" Margin="0,0,0,10">
-                        <TextBlock Text="Ingen kontrakter matcher søgningen."
+                        <TextBlock Text="Ingen aftaler matcher søgningen."
                                    Foreground="#1B4332" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </Border>
 

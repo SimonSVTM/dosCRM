@@ -125,7 +125,7 @@ namespace dosCRM.UI.ViewModels
         {
             _contractListViewModel.LoadContracts();
             IsContractsActive = true;
-            BreadcrumbText = "Kontrakter";
+            BreadcrumbText = "Aftaler";
             CurrentView = _contractListViewModel;
         });
 

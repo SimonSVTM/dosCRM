@@ -57,10 +57,10 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
-        // Ingen kontrakter overhovedet
+        // Ingen aftaler overhovedet
         public bool HasNoContracts => _allContracts.Count == 0 && !HasLoadError;
 
-        // Der er kontrakter, men ingen passer til søgningen
+        // Der er aftaler, men ingen passer til søgningen
         public bool HasNoMatches => _allContracts.Count > 0 && FilteredContracts.Count == 0;
 
         private string _loadError = string.Empty;
@@ -110,9 +110,9 @@ namespace dosCRM.UI.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[LOG] Fejl ved hentning af kontrakter: {ex.Message}");
+                Debug.WriteLine($"[LOG] Fejl ved hentning af aftaler: {ex.Message}");
                 _allContracts = new List<ContractRowViewModel>();
-                LoadError = "Kontrakterne kunne ikke hentes. Prøv igen senere.";
+                LoadError = "Aftalerne kunne ikke hentes. Prøv igen senere.";
             }
 
             ApplyFilter();

@@ -35,6 +35,9 @@ namespace dosCRM.Core.Models
 
         public AgreementStatus GetStatus(DateOnly today) => GetStatus(ValidFrom, ValidTo, today);
 
+        // En aftale er startet fra og med startdatoen. Derefter er vilkårene låst.
+        public bool HasStarted(DateOnly today) => today >= ValidFrom;
+
         public static Agreement CreateNew(
             DateOnly validFrom,
             decimal hourlyRate,
@@ -43,6 +46,69 @@ namespace dosCRM.Core.Models
             DateOnly? validTo = null,
             decimal? transportHourlyRate = null,
             string? agreementDocumentPath = null)
+        {
+            ValidateTerms(validFrom, validTo, hourlyRate, transportBillable, transportHourlyRate, reportingFrequency);
+
+            var cleanPath = CleanDocumentPath(agreementDocumentPath);
+
+            return new Agreement
+            {
+                ValidFrom = validFrom,
+                ValidTo = validTo,
+                HourlyRate = hourlyRate,
+                TransportBillable = transportBillable,
+                TransportHourlyRate = transportHourlyRate,
+                ReportingFrequency = reportingFrequency,
+                AgreementDocumentPath = cleanPath
+            };
+        }
+
+        // Rettelse af en eksisterende aftale.
+        // Før startdatoen kan alt rettes. Fra startdatoen kan kun slutdato og filsti rettes.
+        // Når tidsregistrering findes, låses aftalen også ved den første registrering.
+        // Alt valideres først, så en fejl ikke efterlader aftalen halvt ændret.
+        public void Update(
+            DateOnly today,
+            DateOnly validFrom,
+            DateOnly? validTo,
+            decimal hourlyRate,
+            bool transportBillable,
+            decimal? transportHourlyRate,
+            string reportingFrequency,
+            string? agreementDocumentPath)
+        {
+            ValidateTerms(validFrom, validTo, hourlyRate, transportBillable, transportHourlyRate, reportingFrequency);
+
+            var cleanPath = CleanDocumentPath(agreementDocumentPath);
+
+            var termsChanged =
+                validFrom != ValidFrom
+                || hourlyRate != HourlyRate
+                || transportBillable != TransportBillable
+                || transportHourlyRate != TransportHourlyRate
+                || reportingFrequency != ReportingFrequency;
+
+            if (HasStarted(today) && termsChanged)
+                throw new ArgumentException(
+                    "Aftalen er startet. Startdato, pris, transport og rapportering kan ikke længere ændres.");
+
+            ValidFrom = validFrom;
+            ValidTo = validTo;
+            HourlyRate = hourlyRate;
+            TransportBillable = transportBillable;
+            TransportHourlyRate = transportHourlyRate;
+            ReportingFrequency = reportingFrequency;
+            AgreementDocumentPath = cleanPath;
+        }
+
+        // Samme regler for en ny og en rettet aftale
+        private static void ValidateTerms(
+            DateOnly validFrom,
+            DateOnly? validTo,
+            decimal hourlyRate,
+            bool transportBillable,
+            decimal? transportHourlyRate,
+            string reportingFrequency)
         {
             if (validTo.HasValue && validTo.Value < validFrom)
                 throw new ArgumentException("Slutdato må ikke ligge før startdato.", nameof(validTo));
@@ -71,21 +137,17 @@ namespace dosCRM.Core.Models
 
             if (reportingFrequency != "Weekly" && reportingFrequency != "Biweekly" && reportingFrequency != "Monthly")
                 throw new ArgumentException("Rapporteringsfrekvens skal være Weekly, Biweekly eller Monthly.", nameof(reportingFrequency));
+        }
 
+        // Tom sti bliver til null, ellers fjernes blanktegn i enderne. For lang sti afvises.
+        private static string? CleanDocumentPath(string? agreementDocumentPath)
+        {
             var cleanPath = string.IsNullOrWhiteSpace(agreementDocumentPath) ? null : agreementDocumentPath.Trim();
+
             if (cleanPath is not null && cleanPath.Length > MaxDocumentPathLength)
                 throw new ArgumentException($"Filstien må højst være {MaxDocumentPathLength} tegn.", nameof(agreementDocumentPath));
 
-            return new Agreement
-            {
-                ValidFrom = validFrom,
-                ValidTo = validTo,
-                HourlyRate = hourlyRate,
-                TransportBillable = transportBillable,
-                TransportHourlyRate = transportHourlyRate,
-                ReportingFrequency = reportingFrequency,
-                AgreementDocumentPath = cleanPath
-            };
+            return cleanPath;
         }
     }
 }
