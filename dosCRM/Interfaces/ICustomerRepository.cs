@@ -8,5 +8,8 @@ namespace dosCRM.Core.Interfaces
         void Add(Customer customer);
         void Update(Customer customer);
         List<Customer> GetAll();
+
+        // Byen til et postnummer, eller null hvis postnummeret ikke findes
+        string? GetCityByPostalCode(string postalCode);
     }
 }

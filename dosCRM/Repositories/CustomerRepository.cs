@@ -110,6 +110,30 @@ namespace dosCRM.Core.Repositories
             return result;
         }
 
+        public string? GetCityByPostalCode(string postalCode)
+        {
+            try
+            {
+                using var connection = new SqlConnection(_connectionString);
+                using var command = new SqlCommand("app.usp_PostalCode_GetCity", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                command.Parameters.Add("@PostalCode", SqlDbType.Char, 4).Value = postalCode;
+
+                connection.Open();
+
+                // Ingen række giver null, og så findes postnummeret ikke
+                return command.ExecuteScalar() as string;
+            }
+            catch (SqlException ex)
+            {
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                throw new InvalidOperationException("Der opstod en fejl ved opslag af postnummer. Prøv igen senere.", ex);
+            }
+        }
+
         // Fejl 50001-50007 og 50010 er vores egne, danske beskeder fra procedurerne og kan vises til brugeren.
         private static string UserMessage(SqlException ex, string fallback) =>
             ex.Number is (>= 50001 and <= 50007) or 50010 ? ex.Message : fallback;

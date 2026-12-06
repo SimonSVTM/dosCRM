@@ -43,7 +43,11 @@ namespace dosCRM.UI.ViewModels
         public string PostalCode
         {
             get => _postalCode;
-            set => SetField(ref _postalCode, value);
+            set
+            {
+                if (SetField(ref _postalCode, value))
+                    UpdateCityFromPostalCode();
+            }
         }
 
         private string _city = string.Empty;
@@ -51,6 +55,14 @@ namespace dosCRM.UI.ViewModels
         {
             get => _city;
             set => SetField(ref _city, value);
+        }
+
+        // Byen er låst, når den er hentet ud fra et kendt postnummer
+        private bool _isCityLocked;
+        public bool IsCityLocked
+        {
+            get => _isCityLocked;
+            private set => SetField(ref _isCityLocked, value);
         }
 
         private string _bannerMessage = string.Empty;
@@ -107,11 +119,46 @@ namespace dosCRM.UI.ViewModels
 
             Name = customer.Name;
             Address = customer.Address ?? string.Empty;
+
+            // Postnummeret først: opslaget udfylder og låser byen. Byen sættes bagefter til kundens egen.
             PostalCode = customer.PostalCode ?? string.Empty;
             City = customer.City ?? string.Empty;
 
             BannerMessage = string.Empty;
             NameError = string.Empty;
+        }
+
+        // Kendt postnummer: byen udfyldes og låses. Ellers kan byen skrives frit.
+        private void UpdateCityFromPostalCode()
+        {
+            var code = (PostalCode ?? string.Empty).Trim();
+
+            if (Customer.IsValidPostalCode(code))
+            {
+                string? city = null;
+                try
+                {
+                    city = _customerRepository.GetCityByPostalCode(code);
+                }
+                catch (Exception ex)
+                {
+                    // Opslaget er en hjælp. Fejler det, kan byen skrives i hånden, og Gem melder en evt. fejl.
+                    Debug.WriteLine($"[LOG] Opslag af postnummer fejlede: {ex.Message}");
+                }
+
+                if (city is not null)
+                {
+                    City = city;
+                    IsCityLocked = true;
+                    return;
+                }
+            }
+
+            // Ukendt, ufuldstændigt eller tomt postnummer: fjern en by, der kom fra et tidligere opslag
+            if (IsCityLocked)
+                City = string.Empty;
+
+            IsCityLocked = false;
         }
 
         private void SaveChanges()

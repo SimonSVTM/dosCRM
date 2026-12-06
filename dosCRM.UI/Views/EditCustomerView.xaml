@@ -84,12 +84,25 @@
 
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="By" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding City, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormTextBoxStyle}"/>
+                                <TextBox Text="{Binding City, UpdateSourceTrigger=PropertyChanged}" MaxLength="50">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource FormTextBoxStyle}">
+                                            <Style.Triggers>
+                                                <!-- Byen kommer fra postnummeret og kan ikke rettes -->
+                                                <DataTrigger Binding="{Binding IsCityLocked}" Value="True">
+                                                    <Setter Property="IsReadOnly" Value="True"/>
+                                                    <Setter Property="Background" Value="#F3F4F6"/>
+                                                    <Setter Property="Foreground" Value="#374151"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
                             </StackPanel>
                         </Grid>
 
-                        <TextBlock Text="Er postnummeret nyt i systemet, skal du også skrive byen."
-                                   Foreground="#6B7280" FontSize="11" Margin="0,0,0,16"/>
+                        <TextBlock Text="Byen udfyldes ud fra postnummeret. Findes postnummeret ikke i listen, skriver du selv byen."
+                                   Foreground="#6B7280" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
                         <TextBlock Text="* Obligatorisk felt" Foreground="#9CA3AF" FontSize="11" Margin="0,0,0,16"/>
                         <Separator Background="#E5E7EB" Margin="0,0,0,16"/>
