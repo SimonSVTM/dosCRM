@@ -15,6 +15,9 @@ namespace dosCRM.UI.ViewModels
         // Åbner kundens side efter oprettelse (kunden + besked til banneren)
         private readonly Action<Customer, string?> _openCustomerDetails;
 
+        // Går tilbage til kundelisten (Annuller)
+        private readonly Action _goBackToList;
+
         // Navnet, som konsulenten allerede er blevet advaret om (dublet-tjek, UC-A1 extension 3b)
         private string? _duplicateWarnedName;
 
@@ -102,13 +105,16 @@ namespace dosCRM.UI.ViewModels
 
         public CreateCustomerViewModel(
             ICustomerRepository customerRepository,
-            Action<Customer, string?> openCustomerDetails)
+            Action<Customer, string?> openCustomerDetails,
+            Action goBackToList)
         {
             _customerRepository = customerRepository;
             _openCustomerDetails = openCustomerDetails;
+            _goBackToList = goBackToList;
 
-            SaveCustomerCommand = new RelayCommand(SaveCustomer);
-            CancelCommand = new RelayCommand(ClearForm);
+            // Gem er kun aktiv, når kundenavnet er udfyldt
+            SaveCustomerCommand = new RelayCommand(SaveCustomer, () => !string.IsNullOrWhiteSpace(Name));
+            CancelCommand = new RelayCommand(Cancel);
         }
 
         // Kaldes hver gang siden åbnes: hent kunderne til dublet-tjekket og start med en ren formular
@@ -121,6 +127,13 @@ namespace dosCRM.UI.ViewModels
             {
                 Customers.Add(customer);
             }
+        }
+
+        // Annuller: ryd formularen og gå tilbage til kundelisten
+        private void Cancel()
+        {
+            ClearForm();
+            _goBackToList();
         }
 
         // Kendt postnummer: byen udfyldes og låses. Ellers kan byen skrives frit.

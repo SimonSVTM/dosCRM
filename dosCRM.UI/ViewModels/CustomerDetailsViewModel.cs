@@ -396,8 +396,11 @@ namespace dosCRM.UI.ViewModels
                 () => _openEditCustomer?.Invoke(Customer),
                 () => _openEditCustomer != null);
 
+            // Gem-knapperne er kun aktive, når det nødvendige er udfyldt
             OpenAddContactCommand = new RelayCommand(OpenAddContact);
-            SaveContactPersonCommand = new RelayCommand(SaveContactPerson);
+            SaveContactPersonCommand = new RelayCommand(
+                SaveContactPerson,
+                () => !string.IsNullOrWhiteSpace(ContactName));
             BeginEditContactCommand = new RelayCommand(parameter =>
             {
                 if (parameter is ContactPerson contact)
@@ -406,7 +409,11 @@ namespace dosCRM.UI.ViewModels
             CancelContactCommand = new RelayCommand(CloseContactDialog);
 
             OpenCreateAssignmentCommand = new RelayCommand(OpenCreateAssignment);
-            CreateAssignmentCommand = new RelayCommand(CreateAssignment);
+            CreateAssignmentCommand = new RelayCommand(
+                CreateAssignment,
+                () => !string.IsNullOrWhiteSpace(AssignmentTitle)
+                      && ValidFromDate.HasValue
+                      && !string.IsNullOrWhiteSpace(HourlyRateText));
             CancelAssignmentCommand = new RelayCommand(CloseAssignmentDialog);
 
             OpenEditAgreementCommand = new RelayCommand(parameter =>
@@ -414,7 +421,9 @@ namespace dosCRM.UI.ViewModels
                 if (parameter is AssignmentRowViewModel row)
                     OpenEditAgreement(row);
             });
-            SaveAgreementCommand = new RelayCommand(SaveAgreement);
+            SaveAgreementCommand = new RelayCommand(
+                SaveAgreement,
+                () => EditValidFromDate.HasValue && !string.IsNullOrWhiteSpace(EditHourlyRateText));
             CancelEditAgreementCommand = new RelayCommand(CloseEditAgreementDialog);
             ClearEndDateCommand = new RelayCommand(() => EditValidToDate = null);
 
@@ -423,7 +432,7 @@ namespace dosCRM.UI.ViewModels
                 if (parameter is AssignmentRowViewModel row)
                     OpenNotes(row);
             });
-            AddNoteCommand = new RelayCommand(AddNote);
+            AddNoteCommand = new RelayCommand(AddNote, () => !string.IsNullOrWhiteSpace(NoteText));
             CloseNotesCommand = new RelayCommand(CloseNotesDialog);
         }
 

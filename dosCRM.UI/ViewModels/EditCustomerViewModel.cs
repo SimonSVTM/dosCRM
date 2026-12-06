@@ -101,7 +101,8 @@ namespace dosCRM.UI.ViewModels
             _customerRepository = customerRepository;
             _navigateBackToDetails = navigateBackToDetails;
 
-            SaveChangesCommand = new RelayCommand(SaveChanges);
+            // Gem ændringer er kun aktiv, når kundenavnet er udfyldt
+            SaveChangesCommand = new RelayCommand(SaveChanges, () => !string.IsNullOrWhiteSpace(Name));
             CancelCommand = new RelayCommand(() => _navigateBackToDetails(_originalCustomer, null));
         }
 

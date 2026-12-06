@@ -171,9 +171,7 @@
                         <StackPanel Visibility="{Binding HasNoAssignment, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Ingen opgaver endnu" FontSize="14" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,6"/>
                             <TextBlock Text="Tryk på Opret opgave og aftale for at oprette den første. Aftale og noter hører til den enkelte opgave."
-                                       FontSize="12" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,0,0,18"/>
-                            <TextBlock Text="Kunde  →  0 eller flere opgaver  →  én aftale og 0 eller flere noter pr. opgave"
-                                       FontSize="11" FontWeight="SemiBold" Foreground="#374151" TextWrapping="Wrap"/>
+                                       FontSize="12" Foreground="#6B7280" TextWrapping="Wrap"/>
                         </StackPanel>
 
                         <ItemsControl ItemsSource="{Binding Assignments}">

@@ -75,7 +75,10 @@ namespace dosCRM.UI.ViewModels
                 customerRepository,
                 OpenCustomerDetails,
                 OpenCreateCustomer);
-            _createCustomerViewModel = new CreateCustomerViewModel(customerRepository, OpenCustomerDetails);
+            _createCustomerViewModel = new CreateCustomerViewModel(
+                customerRepository,
+                OpenCustomerDetails,
+                OpenCustomerList);
             _editCustomerViewModel = new EditCustomerViewModel(customerRepository, OpenCustomerDetails);
             _customerDetailsViewModel = new CustomerDetailsViewModel(
                 contactPersonRepository,
