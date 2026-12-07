@@ -6,6 +6,10 @@
              mc:Ignorable="d"
              d:DesignHeight="720" d:DesignWidth="960">
 
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <DockPanel Margin="0,0,0,20">
@@ -31,10 +35,19 @@
                                  VerticalContentAlignment="Center"
                                  BorderBrush="#D1D5DB" BorderThickness="1"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBlock Text="Søger i navn, CVR, e-mail og by"
+                        <TextBlock Text="Søger i navn, by og postnummer"
                                    Foreground="#6B7280" FontSize="12"
                                    VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </DockPanel>
+
+                    <!-- Tom liste: ingen kunder endnu, eller ingen der matcher søgningen -->
+                    <Border Visibility="{Binding HasEmptyMessage, Converter={StaticResource BoolToVis}}"
+                            Background="#F1F5EC" BorderBrush="#E5E7EB" BorderThickness="1"
+                            CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                        <TextBlock Text="{Binding EmptyMessage}"
+                                   Foreground="#1B4332" FontSize="13" FontWeight="SemiBold"
+                                   TextWrapping="Wrap"/>
+                    </Border>
 
                     <ItemsControl ItemsSource="{Binding FilteredCustomers}">
                         <ItemsControl.ItemTemplate>
@@ -53,8 +66,8 @@
                                         <StackPanel>
                                             <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="#111827"/>
                                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                <TextBlock Text="{Binding Cvr, StringFormat=CVR {0}}" FontSize="12" Foreground="#6B7280" Margin="0,0,14,0"/>
-                                                <TextBlock Text="{Binding Email}" FontSize="12" Foreground="#374151" Margin="0,0,14,0"/>
+                                                <TextBlock Text="{Binding Address}" FontSize="12" Foreground="#374151" Margin="0,0,14,0"/>
+                                                <TextBlock Text="{Binding PostalCode}" FontSize="12" Foreground="#6B7280" Margin="0,0,4,0"/>
                                                 <TextBlock Text="{Binding City}" FontSize="12" Foreground="#6B7280"/>
                                             </StackPanel>
                                         </StackPanel>

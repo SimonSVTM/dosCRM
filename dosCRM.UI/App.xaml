@@ -17,5 +17,8 @@
         <DataTemplate DataType="{x:Type viewmodel:EditCustomerViewModel}">
             <view:EditCustomerView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:ContractListViewModel}">
+            <view:ContractListView/>
+        </DataTemplate>
     </Application.Resources>
 </Application>

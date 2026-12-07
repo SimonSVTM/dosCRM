@@ -28,6 +28,20 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
+        // Besked når listen er tom: enten ingen kunder endnu, eller ingen der matcher søgningen
+        private string _emptyMessage = string.Empty;
+        public string EmptyMessage
+        {
+            get => _emptyMessage;
+            private set
+            {
+                if (SetField(ref _emptyMessage, value))
+                    OnPropertyChanged(nameof(HasEmptyMessage));
+            }
+        }
+
+        public bool HasEmptyMessage => !string.IsNullOrWhiteSpace(EmptyMessage);
+
         public RelayCommand OpenCustomerCommand { get; }
         public RelayCommand OpenCreateCustomerCommand { get; }
 
@@ -63,12 +77,18 @@ namespace dosCRM.UI.ViewModels
                 ? _allCustomers
                 : _allCustomers.Where(c =>
                     c.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
-                    (c.Cvr?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                    c.Email.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
-                    (c.City?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false));
+                    (c.City?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (c.PostalCode?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false));
 
             foreach (var customer in query)
                 FilteredCustomers.Add(customer);
+
+            if (FilteredCustomers.Count > 0)
+                EmptyMessage = string.Empty;
+            else if (_allCustomers.Count == 0)
+                EmptyMessage = "Der er ingen kunder endnu. Tryk på '+ Opret kunde' for at oprette den første.";
+            else
+                EmptyMessage = "Ingen kunder matcher søgningen.";
         }
     }
 }

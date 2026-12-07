@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Diagnostics;
 using Microsoft.Data.SqlClient;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
@@ -35,15 +36,14 @@ namespace dosCRM.Core.Repositories
                         ContactPersonId = reader.GetInt32(0),
                         CustomerId = reader.GetInt32(1),
                         Name = reader.GetString(2),
-                        JobTitle = reader.IsDBNull(3) ? null : reader.GetString(3),
-                        Email = reader.IsDBNull(4) ? null : reader.GetString(4),
-                        Phone = reader.IsDBNull(5) ? null : reader.GetString(5)
+                        Phone = reader.IsDBNull(3) ? null : reader.GetString(3),
+                        Email = reader.IsDBNull(4) ? null : reader.GetString(4)
                     });
                 }
             }
             catch (SqlException ex)
             {
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
                 throw new InvalidOperationException("Der opstod en fejl ved hentning af kontaktpersoner.", ex);
             }
 
@@ -62,9 +62,8 @@ namespace dosCRM.Core.Repositories
 
                 command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = contactPerson.CustomerId;
                 command.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = contactPerson.Name;
-                command.Parameters.Add("@JobTitle", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.JobTitle ?? DBNull.Value;
-                command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.Email ?? DBNull.Value;
                 command.Parameters.Add("@Phone", SqlDbType.NVarChar, 20).Value = (object?)contactPerson.Phone ?? DBNull.Value;
+                command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.Email ?? DBNull.Value;
 
                 var outputId = new SqlParameter("@ContactPersonId", SqlDbType.Int)
                 {
@@ -78,8 +77,9 @@ namespace dosCRM.Core.Repositories
             }
             catch (SqlException ex)
             {
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                throw new InvalidOperationException("Der opstod en fejl ved gemning af kontaktperson.", ex);
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved gemning af kontaktperson."), ex);
             }
         }
 
@@ -96,18 +96,22 @@ namespace dosCRM.Core.Repositories
                 command.Parameters.Add("@ContactPersonId", SqlDbType.Int).Value = contactPerson.ContactPersonId;
                 command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = contactPerson.CustomerId;
                 command.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = contactPerson.Name;
-                command.Parameters.Add("@JobTitle", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.JobTitle ?? DBNull.Value;
-                command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.Email ?? DBNull.Value;
                 command.Parameters.Add("@Phone", SqlDbType.NVarChar, 20).Value = (object?)contactPerson.Phone ?? DBNull.Value;
+                command.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = (object?)contactPerson.Email ?? DBNull.Value;
 
                 connection.Open();
                 command.ExecuteNonQuery();
             }
             catch (SqlException ex)
             {
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                throw new InvalidOperationException("Der opstod en fejl ved opdatering af kontaktperson.", ex);
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved opdatering af kontaktperson."), ex);
             }
         }
+
+        // Fejl 50003 og 50005 er vores egne, danske beskeder fra procedurerne og kan vises til brugeren.
+        private static string UserMessage(SqlException ex, string fallback) =>
+            ex.Number is 50003 or 50005 ? ex.Message : fallback;
     }
 }

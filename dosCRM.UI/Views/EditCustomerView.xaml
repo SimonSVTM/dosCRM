@@ -22,7 +22,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <TextBlock Text="Rediger kunde" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
-            <TextBlock Text="Opdater virksomhedens stamdata. Felter markeret med * skal udfyldes."
+            <TextBlock Text="Opdater kundens navn og adresse. Kun kundenavn skal udfyldes."
                        Foreground="#6B7280" FontSize="13" Margin="0,4,0,20"/>
 
             <Grid>
@@ -45,99 +45,64 @@
                             <TextBlock Text="{Binding BannerMessage}" Foreground="#B91C1C" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         </Border>
 
-                        <!-- Række 1: Kundenavn + CVR -->
-                        <Grid Margin="0,0,0,14">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Kundenavn *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
-                                    <TextBox.Style>
-                                        <Style TargetType="TextBox" BasedOn="{StaticResource FormTextBoxStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HasNameError}" Value="True">
-                                                    <Setter Property="BorderBrush" Value="#DC2626"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBox.Style>
-                                </TextBox>
-                                <TextBlock Text="{Binding NameError}" Foreground="#DC2626" FontSize="11" Margin="0,4,0,0"
-                                           Visibility="{Binding HasNameError, Converter={StaticResource BoolToVis}}"/>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="CVR-nummer" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding Cvr, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormTextBoxStyle}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- Række 2: E-mail + Telefon -->
-                        <Grid Margin="0,0,0,14">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="E-mailadresse *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}">
-                                    <TextBox.Style>
-                                        <Style TargetType="TextBox" BasedOn="{StaticResource FormTextBoxStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HasEmailError}" Value="True">
-                                                    <Setter Property="BorderBrush" Value="#DC2626"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBox.Style>
-                                </TextBox>
-                                <TextBlock Text="{Binding EmailError}" Foreground="#DC2626" FontSize="11" Margin="0,4,0,0"
-                                           Visibility="{Binding HasEmailError, Converter={StaticResource BoolToVis}}"/>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Telefonnummer" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormTextBoxStyle}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- Række 3: Adresse -->
+                        <!-- Kundenavn -->
                         <StackPanel Margin="0,0,0,14">
-                            <TextBlock Text="Adresse" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBlock Text="Kundenavn *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
+                                <TextBox.Style>
+                                    <Style TargetType="TextBox" BasedOn="{StaticResource FormTextBoxStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasNameError}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#DC2626"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBox.Style>
+                            </TextBox>
+                            <TextBlock Text="{Binding NameError}" Foreground="#DC2626" FontSize="11" Margin="0,4,0,0"
+                                       Visibility="{Binding HasNameError, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+
+                        <!-- Adresse -->
+                        <StackPanel Margin="0,0,0,14">
+                            <TextBlock Text="Adresse (gade og nummer)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormTextBoxStyle}"/>
                         </StackPanel>
 
-                        <!-- Række 4: Postnummer + By + Land -->
-                        <Grid Margin="0,0,0,16">
+                        <!-- Postnummer + By -->
+                        <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1*"/>
-                                <ColumnDefinition Width="12"/>
-                                <ColumnDefinition Width="1.4*"/>
-                                <ColumnDefinition Width="12"/>
-                                <ColumnDefinition Width="1.4*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="2*"/>
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Postnummer" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding PostalCode, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormTextBoxStyle}"/>
+                                <TextBox Text="{Binding PostalCode, UpdateSourceTrigger=PropertyChanged}" MaxLength="4" Style="{StaticResource FormTextBoxStyle}"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="By" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding City, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormTextBoxStyle}"/>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="4">
-                                <TextBlock Text="Land" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding Country, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormTextBoxStyle}"/>
+                                <TextBox Text="{Binding City, UpdateSourceTrigger=PropertyChanged}" MaxLength="50">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource FormTextBoxStyle}">
+                                            <Style.Triggers>
+                                                <!-- Byen kommer fra postnummeret og kan ikke rettes -->
+                                                <DataTrigger Binding="{Binding IsCityLocked}" Value="True">
+                                                    <Setter Property="IsReadOnly" Value="True"/>
+                                                    <Setter Property="Background" Value="#F3F4F6"/>
+                                                    <Setter Property="Foreground" Value="#374151"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
                             </StackPanel>
                         </Grid>
+
+                        <TextBlock Text="Byen udfyldes ud fra postnummeret. Findes postnummeret ikke i listen, skriver du selv byen."
+                                   Foreground="#6B7280" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
                         <TextBlock Text="* Obligatorisk felt" Foreground="#9CA3AF" FontSize="11" Margin="0,0,0,16"/>
                         <Separator Background="#E5E7EB" Margin="0,0,0,16"/>
@@ -160,7 +125,7 @@
                         <TextBlock Text="Opdaterede stamdata" FontSize="15" FontWeight="Bold" Foreground="#111827" Margin="0,0,0,8"/>
                         <TextBlock Text="Når du gemmer ændringerne:" Foreground="#4B5563" FontSize="12" Margin="0,0,0,10"/>
                         <TextBlock Text="• Eksisterende kontaktpersoner bevares" Foreground="#374151" FontSize="12" Margin="0,3" TextWrapping="Wrap"/>
-                        <TextBlock Text="• Eksisterende projekter og aftaler bevares" Foreground="#374151" FontSize="12" Margin="0,3" TextWrapping="Wrap"/>
+                        <TextBlock Text="• Eksisterende opgaver og aftaler bevares" Foreground="#374151" FontSize="12" Margin="0,3" TextWrapping="Wrap"/>
                         <TextBlock Text="• Nye oplysninger slår straks igennem på kundekortet" Foreground="#374151" FontSize="12" Margin="0,3" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>

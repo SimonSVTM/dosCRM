@@ -1,6 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
-using Microsoft.Data.SqlClient;
+using System.Linq;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
 using dosCRM.UI.Commands;
@@ -14,6 +15,12 @@ namespace dosCRM.UI.ViewModels
 
         private Customer _originalCustomer = new();
 
+        // Navne på de ANDRE kunder, til dublet-tjekket
+        private List<string> _otherCustomerNames = new();
+
+        // Navnet, som konsulenten allerede er blevet advaret om (dublet-tjek)
+        private string? _duplicateWarnedName;
+
         private string _name = string.Empty;
         public string Name
         {
@@ -23,31 +30,6 @@ namespace dosCRM.UI.ViewModels
                 if (SetField(ref _name, value) && !string.IsNullOrWhiteSpace(value))
                     NameError = string.Empty;
             }
-        }
-
-        private string _cvr = string.Empty;
-        public string Cvr
-        {
-            get => _cvr;
-            set => SetField(ref _cvr, value);
-        }
-
-        private string _email = string.Empty;
-        public string Email
-        {
-            get => _email;
-            set
-            {
-                if (SetField(ref _email, value) && !string.IsNullOrWhiteSpace(value))
-                    EmailError = string.Empty;
-            }
-        }
-
-        private string _phone = string.Empty;
-        public string Phone
-        {
-            get => _phone;
-            set => SetField(ref _phone, value);
         }
 
         private string _address = string.Empty;
@@ -61,7 +43,11 @@ namespace dosCRM.UI.ViewModels
         public string PostalCode
         {
             get => _postalCode;
-            set => SetField(ref _postalCode, value);
+            set
+            {
+                if (SetField(ref _postalCode, value))
+                    UpdateCityFromPostalCode();
+            }
         }
 
         private string _city = string.Empty;
@@ -71,11 +57,12 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _city, value);
         }
 
-        private string _country = "Danmark";
-        public string Country
+        // Byen er låst, når den er hentet ud fra et kendt postnummer
+        private bool _isCityLocked;
+        public bool IsCityLocked
         {
-            get => _country;
-            set => SetField(ref _country, value);
+            get => _isCityLocked;
+            private set => SetField(ref _isCityLocked, value);
         }
 
         private string _bannerMessage = string.Empty;
@@ -104,19 +91,6 @@ namespace dosCRM.UI.ViewModels
 
         public bool HasNameError => !string.IsNullOrWhiteSpace(NameError);
 
-        private string _emailError = string.Empty;
-        public string EmailError
-        {
-            get => _emailError;
-            set
-            {
-                if (SetField(ref _emailError, value))
-                    OnPropertyChanged(nameof(HasEmailError));
-            }
-        }
-
-        public bool HasEmailError => !string.IsNullOrWhiteSpace(EmailError);
-
         public RelayCommand SaveChangesCommand { get; }
         public RelayCommand CancelCommand { get; }
 
@@ -127,84 +101,127 @@ namespace dosCRM.UI.ViewModels
             _customerRepository = customerRepository;
             _navigateBackToDetails = navigateBackToDetails;
 
-            SaveChangesCommand = new RelayCommand(SaveChanges);
+            // Gem ændringer er kun aktiv, når kundenavnet er udfyldt
+            SaveChangesCommand = new RelayCommand(SaveChanges, () => !string.IsNullOrWhiteSpace(Name));
             CancelCommand = new RelayCommand(() => _navigateBackToDetails(_originalCustomer, null));
         }
 
         public void LoadCustomer(Customer customer)
         {
+            // Hent først, så en fejl ikke efterlader siden halvt opdateret
+            var otherNames = _customerRepository.GetAll()
+                .Where(c => c.CustomerId != customer.CustomerId)
+                .Select(c => c.Name)
+                .ToList();
+
             _originalCustomer = customer;
+            _otherCustomerNames = otherNames;
+            _duplicateWarnedName = null;
 
             Name = customer.Name;
-            Cvr = customer.Cvr ?? string.Empty;
-            Email = customer.Email;
-            Phone = customer.Phone ?? string.Empty;
             Address = customer.Address ?? string.Empty;
+
+            // Postnummeret først: opslaget udfylder og låser byen. Byen sættes bagefter til kundens egen.
             PostalCode = customer.PostalCode ?? string.Empty;
             City = customer.City ?? string.Empty;
-            Country = string.IsNullOrWhiteSpace(customer.Country) ? "Danmark" : customer.Country;
 
             BannerMessage = string.Empty;
             NameError = string.Empty;
-            EmailError = string.Empty;
+        }
+
+        // Kendt postnummer: byen udfyldes og låses. Ellers kan byen skrives frit.
+        private void UpdateCityFromPostalCode()
+        {
+            var code = (PostalCode ?? string.Empty).Trim();
+
+            if (Customer.IsValidPostalCode(code))
+            {
+                string? city = null;
+                try
+                {
+                    city = _customerRepository.GetCityByPostalCode(code);
+                }
+                catch (Exception ex)
+                {
+                    // Opslaget er en hjælp. Fejler det, kan byen skrives i hånden, og Gem melder en evt. fejl.
+                    Debug.WriteLine($"[LOG] Opslag af postnummer fejlede: {ex.Message}");
+                }
+
+                if (city is not null)
+                {
+                    City = city;
+                    IsCityLocked = true;
+                    return;
+                }
+            }
+
+            // Ukendt, ufuldstændigt eller tomt postnummer: fjern en by, der kom fra et tidligere opslag
+            if (IsCityLocked)
+                City = string.Empty;
+
+            IsCityLocked = false;
         }
 
         private void SaveChanges()
         {
             BannerMessage = string.Empty;
             NameError = string.Empty;
-            EmailError = string.Empty;
 
-            bool isNameMissing = string.IsNullOrWhiteSpace(Name);
-            bool isEmailMissing = string.IsNullOrWhiteSpace(Email);
-
-            if (isNameMissing || isEmailMissing)
+            if (string.IsNullOrWhiteSpace(Name))
             {
-                if (isNameMissing)
-                    NameError = "Kundenavn skal udfyldes.";
-                if (isEmailMissing)
-                    EmailError = "E-mailadresse skal udfyldes.";
-
-                BannerMessage = isNameMissing && isEmailMissing
-                    ? "Ændringerne kunne ikke gemmes. Udfyld kundenavn og e-mailadresse."
-                    : isNameMissing
-                        ? "Ændringerne kunne ikke gemmes. Udfyld kundenavn."
-                        : "Ændringerne kunne ikke gemmes. Udfyld e-mailadresse.";
+                NameError = "Kundenavn skal udfyldes.";
+                BannerMessage = "Ændringerne kunne ikke gemmes. Udfyld kundenavn.";
                 return;
             }
 
-            if (!Email.Contains('@'))
+            // Dublet-tjek: advar første gang, gem ved andet tryk på Gem ændringer
+            var trimmedName = Name.Trim();
+            var nameExists = _otherCustomerNames.Any(n => string.Equals(n, trimmedName, StringComparison.OrdinalIgnoreCase));
+            if (nameExists && !string.Equals(_duplicateWarnedName, trimmedName, StringComparison.OrdinalIgnoreCase))
             {
-                EmailError = "Indtast en gyldig e-mailadresse.";
-                BannerMessage = "Ændringerne kunne ikke gemmes. Udfyld en gyldig e-mailadresse.";
+                _duplicateWarnedName = trimmedName;
+                BannerMessage = $"Der findes allerede en anden kunde med navnet '{trimmedName}'. Tryk Gem ændringer igen, hvis du vil gemme alligevel.";
                 return;
             }
 
             try
             {
-                var updatedCustomer = Customer.CreateNew(
-                    Name, Email, Cvr, Phone, Address, PostalCode, City, Country);
+                var updatedCustomer = Customer.CreateNew(Name, Address, PostalCode, City);
                 updatedCustomer.CustomerId = _originalCustomer.CustomerId;
 
                 _customerRepository.Update(updatedCustomer);
 
+                // Hent kunden igen, så byen er den, der står i databasen for postnummeret
+                var savedCustomer = _customerRepository.GetAll()
+                    .FirstOrDefault(c => c.CustomerId == updatedCustomer.CustomerId)
+                    ?? updatedCustomer;
+
                 _navigateBackToDetails(
-                    updatedCustomer,
-                    $"Kundeoplysningerne for '{updatedCustomer.Name}' er opdateret.");
+                    savedCustomer,
+                    $"Kundeoplysningerne for '{savedCustomer.Name}' er opdateret.");
             }
-            catch (SqlException ex)
+            catch (ArgumentException ex)
             {
-                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                Console.Error.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
-                BannerMessage = ex.Number == 2627 || ex.Number == 2601
-                    ? "Ændringerne kunne ikke gemmes. E-mailadressen bruges allerede af en anden kunde."
-                    : "Der opstod en teknisk fejl ved opdatering af kunden. Prøv igen senere.";
+                BannerMessage = $"Ændringerne kunne ikke gemmes. {CleanMessage(ex.Message)}";
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Beskeden kommer fra repository og er skrevet til brugeren
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                BannerMessage = $"Ændringerne kunne ikke gemmes. {ex.Message}";
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[LOG] Fejl: {ex.Message}");
-                BannerMessage = "Ændringerne kunne ikke gemmes. Kontroller de indtastede oplysninger.";
+                BannerMessage = "Der opstod en teknisk fejl ved opdatering af kunden. Prøv igen senere.";
             }
+        }
+
+        // ArgumentException lægger " (Parameter 'navn')" bag på beskeden. Det skal brugeren ikke se.
+        private static string CleanMessage(string message)
+        {
+            var index = message.IndexOf(" (Parameter", StringComparison.Ordinal);
+            return index >= 0 ? message[..index] : message;
         }
     }
 }
