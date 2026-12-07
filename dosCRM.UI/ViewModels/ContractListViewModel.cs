@@ -86,13 +86,15 @@ namespace dosCRM.UI.ViewModels
         public RelayCommand OpenEditAgreementCommand { get; }
 
         public ContractListViewModel(
-            IAssignmentRepository assignmentRepository,
-            Action<int> openCustomer,
-            Action<int, int> openAgreementEditor)
+         IAssignmentRepository assignmentRepository,
+         Action<int> openCustomer,
+         Action<int, int> openAgreementEditor,
+         Func<string, string, bool>? confirmDelete = null)
         {
             _assignmentRepository = assignmentRepository;
             _openCustomer = openCustomer;
             _openAgreementEditor = openAgreementEditor;
+            _confirmDelete = confirmDelete ?? ((_, _) => true);
 
             OpenCustomerCommand = new RelayCommand(parameter =>
             {
@@ -100,12 +102,45 @@ namespace dosCRM.UI.ViewModels
                     _openCustomer(row.CustomerId);
             });
 
-            // Åbner kundens side med redigeringsvinduet for netop denne aftale
             OpenEditAgreementCommand = new RelayCommand(parameter =>
             {
                 if (parameter is ContractRowViewModel row)
                     _openAgreementEditor(row.CustomerId, row.AssignmentId);
             });
+
+            DeleteContractCommand = new RelayCommand(parameter =>
+            {
+                if (parameter is ContractRowViewModel row)
+                    DeleteContract(row);
+            });
+        }
+
+        private void DeleteContract(ContractRowViewModel row)
+        {
+            var confirmed = _confirmDelete(
+                $"Er du sikker på, at du vil slette opgaven '{row.Title}' og dens aftale ({row.CustomerName})?",
+                "Bekræft sletning");
+
+            if (!confirmed)
+                return;
+
+            try
+            {
+                _assignmentRepository.Delete(row.AssignmentId);
+                _allContracts.Remove(row);
+                ApplyFilter();
+                StatusMessage = $"Opgaven '{row.Title}' og dens aftale blev slettet.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                StatusMessage = ex.Message;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[LOG] Fejl ved sletning af aftale/opgave: {ex.Message}");
+                StatusMessage = "Aftalen kunne ikke slettes. Prøv igen senere.";
+            }
         }
 
         public void LoadContracts()
@@ -149,5 +184,22 @@ namespace dosCRM.UI.ViewModels
             OnPropertyChanged(nameof(HasNoContracts));
             OnPropertyChanged(nameof(HasNoMatches));
         }
+
+        private readonly Func<string, string, bool> _confirmDelete;
+
+        private string _statusMessage = string.Empty;
+        public string StatusMessage
+        {
+            get => _statusMessage;
+            private set
+            {
+                if (SetField(ref _statusMessage, value))
+                    OnPropertyChanged(nameof(HasStatusMessage));
+            }
+        }
+
+        public bool HasStatusMessage => !string.IsNullOrWhiteSpace(StatusMessage);
+
+        public RelayCommand DeleteContractCommand { get; }
     }
 }

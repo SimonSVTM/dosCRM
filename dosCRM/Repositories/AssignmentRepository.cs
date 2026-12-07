@@ -172,6 +172,29 @@ namespace dosCRM.Core.Repositories
             }
         }
 
+        public void Delete(int assignmentId)
+        {
+            try
+            {
+                using var connection = new SqlConnection(_connectionString);
+                using var command = new SqlCommand("app.usp_Assignment_Delete", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                command.Parameters.Add("@AssignmentId", SqlDbType.Int).Value = assignmentId;
+
+                connection.Open();
+                command.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved sletning af opgaven."), ex);
+            }
+        }
+
         // Aftalens felter er de samme ved oprettelse og rettelse
         private static void AddAgreementParameters(SqlCommand command, Agreement agreement)
         {

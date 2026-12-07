@@ -12,6 +12,7 @@
 USE master;
 GO
 
+
 IF DB_ID(N'DOSConsult') IS NULL
     CREATE DATABASE DOSConsult;
 GO

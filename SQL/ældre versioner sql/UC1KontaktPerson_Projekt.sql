@@ -14,28 +14,19 @@ BEGIN
 END;
 GO
 
-IF OBJECT_ID(N'dbo.Project', N'U') IS NULL
+IF OBJECT_ID(N'dbo.Assignment', N'U') IS NULL
 BEGIN
-    CREATE TABLE dbo.Project (
-        ProjectId   INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Project PRIMARY KEY,
-        CustomerId  INT NOT NULL CONSTRAINT FK_Project_Customer REFERENCES dbo.Customer(CustomerId),
+    CREATE TABLE dbo.Assignment (
+        AssignmentId   INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Assignment PRIMARY KEY,
+        CustomerId  INT NOT NULL CONSTRAINT FK_Assignment_Customer REFERENCES dbo.Customer(CustomerId),
         Title       NVARCHAR(120) NOT NULL,
         Description NVARCHAR(1000) NULL,
-        Status      NVARCHAR(30)  NOT NULL CONSTRAINT DF_Project_Status DEFAULT N'Aktiv'
+        Status      NVARCHAR(30)  NOT NULL CONSTRAINT DF_Assignment_Status DEFAULT N'Aktiv'
     );
 END;
 GO
 
-CREATE OR ALTER PROCEDURE app.usp_Customer_GetById
-    @CustomerId INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SELECT CustomerId, Name, Cvr, Email, Phone, Address, PostalCode, City, Country
-    FROM dbo.Customer
-    WHERE CustomerId = @CustomerId;
-END;
-GO
+
 
 CREATE OR ALTER PROCEDURE app.usp_ContactPerson_GetByCustomer
     @CustomerId INT
@@ -77,24 +68,24 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER PROCEDURE app.usp_Project_GetByCustomer
+CREATE OR ALTER PROCEDURE app.usp_Assignment_GetByCustomer
     @CustomerId INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT ProjectId, CustomerId, Title, Description, Status
-    FROM dbo.Project
+    SELECT AssignmentId, CustomerId, Title, Description, Status
+    FROM dbo.Assignment
     WHERE CustomerId = @CustomerId
-    ORDER BY ProjectId DESC;
+    ORDER BY AssignmentId DESC;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE app.usp_Project_Create
+CREATE OR ALTER PROCEDURE app.usp_Assignment_Create
     @CustomerId  INT,
     @Title       NVARCHAR(120),
     @Description NVARCHAR(1000) = NULL,
     @Status      NVARCHAR(30)   = N'Aktiv',
-    @ProjectId   INT OUTPUT
+    @AssignmentId   INT OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -103,7 +94,7 @@ BEGIN
     IF NULLIF(LTRIM(RTRIM(@Title)), N'') IS NULL
         THROW 50004, N'Projekttitel skal udfyldes.', 1;
 
-    INSERT INTO dbo.Project (CustomerId, Title, Description, Status)
+    INSERT INTO dbo.Assignment (CustomerId, Title, Description, Status)
     VALUES (
         @CustomerId,
         LTRIM(RTRIM(@Title)),
@@ -111,7 +102,7 @@ BEGIN
         ISNULL(NULLIF(LTRIM(RTRIM(@Status)), N''), N'Aktiv')
     );
 
-    SET @ProjectId = CONVERT(INT, SCOPE_IDENTITY());
+    SET @AssignmentId = CONVERT(INT, SCOPE_IDENTITY());
 END;
 GO
 

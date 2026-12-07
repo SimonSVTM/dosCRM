@@ -1,9 +1,10 @@
-﻿using System;
-using System.Diagnostics;
-using System.Linq;
-using dosCRM.Core.Interfaces;
+﻿using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
 using dosCRM.UI.Commands;
+using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
 
 namespace dosCRM.UI.ViewModels
 {
@@ -74,7 +75,8 @@ namespace dosCRM.UI.ViewModels
             _customerListViewModel = new CustomerListViewModel(
                 customerRepository,
                 OpenCustomerDetails,
-                OpenCreateCustomer);
+                OpenCreateCustomer,
+                ConfirmDelete);
             _createCustomerViewModel = new CreateCustomerViewModel(
                 customerRepository,
                 OpenCustomerDetails,
@@ -84,11 +86,14 @@ namespace dosCRM.UI.ViewModels
                 contactPersonRepository,
                 assignmentRepository,
                 noteRepository,
-                OpenEditCustomer);
+                OpenEditCustomer,
+                ConfirmDelete,
+                DeleteCustomer);
             _contractListViewModel = new ContractListViewModel(
                 assignmentRepository,
                 OpenCustomerById,
-                OpenAgreementEditor);
+                OpenAgreementEditor,
+                ConfirmDelete);
 
             CustomersViewCommand = new RelayCommand(OpenCustomerList);
             ContractsViewCommand = new RelayCommand(OpenContractList);
@@ -96,6 +101,22 @@ namespace dosCRM.UI.ViewModels
             // Selv om databasen ikke svarer, skal vinduet åbne og vise en fejl
             CurrentView = _customerListViewModel;
             OpenCustomerList();
+        }
+
+        private void DeleteCustomer(Customer customer)
+        {
+            var confirmed = ConfirmDelete(
+                $"Er du sikker på, at du vil slette kunden '{customer.Name}'? Alle tilhørende kontaktpersoner, opgaver, aftaler og noter slettes også.",
+                "Bekræft sletning af kunde");
+
+            if (!confirmed)
+                return;
+
+            Navigate(() =>
+            {
+                _customerRepository.Delete(customer.CustomerId);
+                OpenCustomerList();
+            });
         }
 
         // Alle sideskift går gennem her. Fejler hentningen, bliver man på siden og får en besked.
@@ -182,5 +203,12 @@ namespace dosCRM.UI.ViewModels
             BreadcrumbText = $"Kunder  /  {customer.Name}  /  Rediger kunde";
             CurrentView = _editCustomerViewModel;
         });
+
+        private static bool ConfirmDelete(string message, string title) =>
+            MessageBox.Show(
+                message,
+                title,
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) == MessageBoxResult.Yes;
     }
 }

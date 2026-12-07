@@ -104,6 +104,12 @@
                                         Command="{Binding EditCustomerCommand}"
                                         Style="{StaticResource SmallButton}" Height="28"
                                         HorizontalAlignment="Right"/>
+                                <Button DockPanel.Dock="Right" Content="Slet"
+                                        Command="{Binding DeleteCustomerCommand}"
+                                        Background="#FEF2F2" Foreground="#B91C1C"
+                                        Height="28" Padding="12,0" Margin="0,0,6,0"
+                                        FontSize="11" FontWeight="SemiBold" BorderThickness="0"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </DockPanel>
 
                             <TextBlock Text="{Binding Customer.Name}" FontSize="14" FontWeight="Bold" Foreground="#111827" Margin="0,0,0,8"/>
@@ -139,6 +145,13 @@
                                                         Command="{Binding DataContext.BeginEditContactCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}"
                                                         Style="{StaticResource SmallButton}"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                <Button DockPanel.Dock="Right" Content="Slet"
+                                                        Command="{Binding DataContext.DeleteContactPersonCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Background="#FEF2F2" Foreground="#B91C1C"
+                                                        Height="28" Padding="12,0" Margin="0,0,6,0"
+                                                        FontSize="11" FontWeight="SemiBold" BorderThickness="0"
                                                         HorizontalAlignment="Right" VerticalAlignment="Center"/>
 
                                                 <StackPanel>
@@ -193,6 +206,13 @@
                                                         CommandParameter="{Binding}"
                                                         Style="{StaticResource SmallButton}"
                                                         Margin="0,6,0,0" HorizontalAlignment="Right"/>
+                                                <Button Content="Slet opgave"
+                                                        Command="{Binding DataContext.DeleteAssignmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Background="#FEF2F2" Foreground="#B91C1C"
+                                                        Height="28" Padding="12,0" Margin="0,6,0,0"
+                                                        FontSize="11" FontWeight="SemiBold" BorderThickness="0"
+                                                        HorizontalAlignment="Right"/>
                                             </StackPanel>
 
                                             <StackPanel>
