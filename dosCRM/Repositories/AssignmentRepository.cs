@@ -21,7 +21,6 @@ namespace dosCRM.Core.Repositories
             try
             {
                 using var connection = new SqlConnection(_connectionString);
-                using var command = new SqlCommand("app.usp_Assigment_GetByCustomer", connection)
                 using var command = new SqlCommand("app.usp_Assignment_GetByCustomer", connection)
                 {
                     CommandType = CommandType.StoredProcedure
@@ -170,6 +169,29 @@ namespace dosCRM.Core.Repositories
                 Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
                 throw new InvalidOperationException(
                     UserMessage(ex, "Der opstod en fejl ved rettelse af aftalen."), ex);
+            }
+        }
+
+        public void Delete(int assignmentId)
+        {
+            try
+            {
+                using var connection = new SqlConnection(_connectionString);
+                using var command = new SqlCommand("app.usp_Assignment_Delete", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                command.Parameters.Add("@AssignmentId", SqlDbType.Int).Value = assignmentId;
+
+                connection.Open();
+                command.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved sletning af opgaven."), ex);
             }
         }
 

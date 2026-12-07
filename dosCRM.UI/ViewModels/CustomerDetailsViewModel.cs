@@ -14,6 +14,9 @@ namespace dosCRM.UI.ViewModels
         private readonly IContactPersonRepository _contactPersonRepository;
         private readonly IAssignmentRepository _assignmentRepository;
         private readonly IAssignmentNoteRepository _noteRepository;
+        private readonly Action<Customer>? _openEditCustomer;
+        private readonly Func<string, string, bool> _confirmDelete;
+        private readonly Action<Customer>? _deleteCustomer;
 
         private Customer _customer = new();
         public Customer Customer
@@ -22,7 +25,7 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _customer, value);
         }
 
-        // Banneren øverst på siden. Viser også, at noget er gemt, når en dialog lukkes.
+        // Banneren øverst på siden. Viser også, at noget er gemt eller slettet.
         private string _statusMessage = "Her kan du tilføje kontaktpersoner og oprette kundens opgaver.";
         public string StatusMessage
         {
@@ -68,7 +71,6 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _contactPhone, value);
         }
 
-        // Fejlbesked i dialogen
         private string _contactMessage = string.Empty;
         public string ContactMessage
         {
@@ -115,7 +117,6 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _assignmentDescription, value);
         }
 
-        // Aftale (oprettes sammen med opgaven)
         public record FrequencyOption(string Value, string Display);
 
         public ObservableCollection<FrequencyOption> FrequencyOptions { get; } = new()
@@ -174,7 +175,6 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _agreementDocumentPath, value);
         }
 
-        // Fejlbesked i dialogen
         private string _assignmentMessage = string.Empty;
         public string AssignmentMessage
         {
@@ -196,7 +196,6 @@ namespace dosCRM.UI.ViewModels
         }
 
         // ---------------- Rediger aftale ----------------
-        // Før startdatoen kan alt rettes. Fra startdatoen kan kun slutdato og filsti rettes.
         private bool _isEditAgreementDialogOpen;
         public bool IsEditAgreementDialogOpen
         {
@@ -204,7 +203,6 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _isEditAgreementDialogOpen, value);
         }
 
-        // Den opgave, hvis aftale dialogen retter
         private AssignmentRowViewModel? _editAgreementRow;
         public AssignmentRowViewModel? EditAgreementRow
         {
@@ -212,7 +210,6 @@ namespace dosCRM.UI.ViewModels
             private set => SetField(ref _editAgreementRow, value);
         }
 
-        // Aftalen er startet: startdato, pris, transport og frekvens er låst
         private bool _isEditTermsLocked;
         public bool IsEditTermsLocked
         {
@@ -315,7 +312,6 @@ namespace dosCRM.UI.ViewModels
             set => SetField(ref _isNotesDialogOpen, value);
         }
 
-        // Den opgave, hvis noter dialogen viser
         private AssignmentRowViewModel? _notesAssignment;
         public AssignmentRowViewModel? NotesAssignment
         {
@@ -351,13 +347,18 @@ namespace dosCRM.UI.ViewModels
         }
 
         // ---------------- Kommandoer ----------------
+        public RelayCommand EditCustomerCommand { get; }
+        public RelayCommand DeleteCustomerCommand { get; }
+
         public RelayCommand OpenAddContactCommand { get; }
         public RelayCommand SaveContactPersonCommand { get; }
         public RelayCommand BeginEditContactCommand { get; }
+        public RelayCommand DeleteContactPersonCommand { get; }
         public RelayCommand CancelContactCommand { get; }
 
         public RelayCommand OpenCreateAssignmentCommand { get; }
         public RelayCommand CreateAssignmentCommand { get; }
+        public RelayCommand DeleteAssignmentCommand { get; }
         public RelayCommand CancelAssignmentCommand { get; }
 
         public RelayCommand OpenEditAgreementCommand { get; }
@@ -369,15 +370,11 @@ namespace dosCRM.UI.ViewModels
         public RelayCommand AddNoteCommand { get; }
         public RelayCommand CloseNotesCommand { get; }
 
-        private readonly Action<Customer>? _openEditCustomer;
-
-        public RelayCommand EditCustomerCommand { get; }
-
         public CustomerDetailsViewModel(
             IContactPersonRepository contactPersonRepository,
             IAssignmentRepository assignmentRepository,
             IAssignmentNoteRepository noteRepository)
-            : this(contactPersonRepository, assignmentRepository, noteRepository, null)
+            : this(contactPersonRepository, assignmentRepository, noteRepository, null, null, null)
         {
         }
 
@@ -385,18 +382,25 @@ namespace dosCRM.UI.ViewModels
             IContactPersonRepository contactPersonRepository,
             IAssignmentRepository assignmentRepository,
             IAssignmentNoteRepository noteRepository,
-            Action<Customer>? openEditCustomer)
+            Action<Customer>? openEditCustomer,
+            Func<string, string, bool>? confirmDelete = null,
+            Action<Customer>? deleteCustomer = null)
         {
             _contactPersonRepository = contactPersonRepository;
             _assignmentRepository = assignmentRepository;
             _noteRepository = noteRepository;
             _openEditCustomer = openEditCustomer;
+            _confirmDelete = confirmDelete ?? ((_, _) => true);
+            _deleteCustomer = deleteCustomer;
 
             EditCustomerCommand = new RelayCommand(
                 () => _openEditCustomer?.Invoke(Customer),
                 () => _openEditCustomer != null);
 
-            // Gem-knapperne er kun aktive, når det nødvendige er udfyldt
+            DeleteCustomerCommand = new RelayCommand(
+                () => _deleteCustomer?.Invoke(Customer),
+                () => _deleteCustomer != null && Customer.CustomerId > 0);
+
             OpenAddContactCommand = new RelayCommand(OpenAddContact);
             SaveContactPersonCommand = new RelayCommand(
                 SaveContactPerson,
@@ -406,6 +410,11 @@ namespace dosCRM.UI.ViewModels
                 if (parameter is ContactPerson contact)
                     BeginEditContact(contact);
             });
+            DeleteContactPersonCommand = new RelayCommand(parameter =>
+            {
+                if (parameter is ContactPerson contact)
+                    DeleteContactPerson(contact);
+            });
             CancelContactCommand = new RelayCommand(CloseContactDialog);
 
             OpenCreateAssignmentCommand = new RelayCommand(OpenCreateAssignment);
@@ -414,6 +423,11 @@ namespace dosCRM.UI.ViewModels
                 () => !string.IsNullOrWhiteSpace(AssignmentTitle)
                       && ValidFromDate.HasValue
                       && !string.IsNullOrWhiteSpace(HourlyRateText));
+            DeleteAssignmentCommand = new RelayCommand(parameter =>
+            {
+                if (parameter is AssignmentRowViewModel row)
+                    DeleteAssignment(row);
+            });
             CancelAssignmentCommand = new RelayCommand(CloseAssignmentDialog);
 
             OpenEditAgreementCommand = new RelayCommand(parameter =>
@@ -439,10 +453,10 @@ namespace dosCRM.UI.ViewModels
         public void LoadCustomer(Customer customer, string? initialBannerMessage = null)
         {
             Customer = customer;
+            DeleteCustomerCommand.RaiseCanExecuteChanged();
             StatusMessage = initialBannerMessage
                 ?? "Her kan du tilføje kontaktpersoner og oprette kundens opgaver.";
 
-            // Alle dialoger starter lukkede og tomme
             CloseContactDialog();
             CloseAssignmentDialog();
             CloseEditAgreementDialog();
@@ -459,7 +473,7 @@ namespace dosCRM.UI.ViewModels
             OnPropertyChanged(nameof(HasNoAssignment));
         }
 
-        // ---------------- Kontaktperson-dialog ----------------
+        // ---------------- Kontaktperson-dialog og slet ----------------
         private void OpenAddContact()
         {
             ResetContactForm();
@@ -484,6 +498,34 @@ namespace dosCRM.UI.ViewModels
             IsContactDialogOpen = true;
         }
 
+        private void DeleteContactPerson(ContactPerson contact)
+        {
+            var confirmed = _confirmDelete(
+                $"Er du sikker på, at du vil slette kontaktpersonen '{contact.Name}'?",
+                "Bekræft sletning af kontaktperson");
+
+            if (!confirmed)
+                return;
+
+            try
+            {
+                _contactPersonRepository.Delete(contact.ContactPersonId, Customer.CustomerId);
+                ContactPersons.Remove(contact);
+                OnPropertyChanged(nameof(HasNoContacts));
+                StatusMessage = $"Kontaktpersonen '{contact.Name}' blev slettet.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                StatusMessage = ex.Message;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[LOG] Fejl ved sletning af kontaktperson: {ex.Message}");
+                StatusMessage = "Kontaktpersonen kunne ikke slettes. Prøv igen senere.";
+            }
+        }
+
         private void ResetContactForm()
         {
             _editingContactPerson = null;
@@ -504,7 +546,6 @@ namespace dosCRM.UI.ViewModels
             IsContactDialogOpen = false;
         }
 
-        // Gemt: luk dialogen og vis beskeden i banneren
         private void FinishContactDialog(string successMessage)
         {
             CloseContactDialog();
@@ -515,7 +556,6 @@ namespace dosCRM.UI.ViewModels
         {
             try
             {
-                // Valider først, så en fejl ikke ændrer noget i listen
                 var validated = ContactPerson.CreateNew(Customer.CustomerId, ContactName, ContactPhone, ContactEmail);
 
                 if (_editingContactPerson != null)
@@ -523,7 +563,6 @@ namespace dosCRM.UI.ViewModels
                     validated.ContactPersonId = _editingContactPerson.ContactPersonId;
                     _contactPersonRepository.Update(validated);
 
-                    // Genindlæs kontaktpersoner så alle felter i listen opdateres
                     ContactPersons.Clear();
                     foreach (var cp in _contactPersonRepository.GetByCustomer(Customer.CustomerId))
                         ContactPersons.Add(cp);
@@ -545,7 +584,6 @@ namespace dosCRM.UI.ViewModels
             }
             catch (InvalidOperationException ex)
             {
-                // Beskeden kommer fra repository og er skrevet til brugeren
                 Debug.WriteLine($"[LOG] {ex.Message}");
                 ShowContactError(ex.Message);
             }
@@ -556,13 +594,48 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
-        // ---------------- Opgave-og-aftale-dialog ----------------
+        // ---------------- Opgave-og-aftale-dialog og slet ----------------
         private void OpenCreateAssignment()
         {
             ResetAssignmentForm();
             AssignmentMessage = string.Empty;
             IsAssignmentError = false;
             IsAssignmentDialogOpen = true;
+        }
+
+        private void DeleteAssignment(AssignmentRowViewModel row)
+        {
+            var confirmed = _confirmDelete(
+                $"Er du sikker på, at du vil slette opgaven '{row.Title}' samt dens aftale og noter?",
+                "Bekræft sletning af opgave");
+
+            if (!confirmed)
+                return;
+
+            try
+            {
+                _assignmentRepository.Delete(row.AssignmentId);
+                Assignments.Remove(row);
+                OnPropertyChanged(nameof(HasNoAssignment));
+
+                if (NotesAssignment?.AssignmentId == row.AssignmentId)
+                    CloseNotesDialog();
+
+                if (EditAgreementRow?.AssignmentId == row.AssignmentId)
+                    CloseEditAgreementDialog();
+
+                StatusMessage = $"Opgaven '{row.Title}' blev slettet.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                StatusMessage = ex.Message;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[LOG] Fejl ved sletning af opgave: {ex.Message}");
+                StatusMessage = "Opgaven kunne ikke slettes. Prøv igen senere.";
+            }
         }
 
         private void ResetAssignmentForm()
@@ -638,7 +711,6 @@ namespace dosCRM.UI.ViewModels
             }
             catch (InvalidOperationException ex)
             {
-                // Beskeden kommer fra repository og er skrevet til brugeren
                 Debug.WriteLine($"[LOG] {ex.Message}");
                 ShowAssignmentError(ex.Message);
             }
@@ -723,7 +795,6 @@ namespace dosCRM.UI.ViewModels
                     transportRate = parsed;
                 }
 
-                // Arbejd på en kopi, så aftalen i listen først ændres, når databasen har gemt
                 var current = row.Agreement;
                 var updated = new Agreement
                 {
@@ -750,7 +821,6 @@ namespace dosCRM.UI.ViewModels
 
                 _assignmentRepository.UpdateAgreement(updated);
 
-                // Gemt: erstat rækken, så periode, pris og status vises rigtigt
                 row.Assignment.Agreement = updated;
                 var index = Assignments.IndexOf(row);
                 if (index >= 0)
@@ -766,7 +836,6 @@ namespace dosCRM.UI.ViewModels
             }
             catch (InvalidOperationException ex)
             {
-                // Beskeden kommer fra repository og er skrevet til brugeren
                 Debug.WriteLine($"[LOG] {ex.Message}");
                 ShowEditAgreementError(ex.Message);
             }
@@ -847,7 +916,6 @@ namespace dosCRM.UI.ViewModels
             }
             catch (InvalidOperationException ex)
             {
-                // Beskeden kommer fra repository og er skrevet til brugeren
                 Debug.WriteLine($"[LOG] {ex.Message}");
                 ShowNoteError(ex.Message);
             }
@@ -882,8 +950,6 @@ namespace dosCRM.UI.ViewModels
             NoteMessage = message;
         }
 
-        // Et beløb må kun have decimalkomma og evt. minus. Tusindtalsseparator er ikke tilladt,
-        // ellers bliver "800.50" læst som 80050 på dansk.
         private static bool TryParseAmount(string? text, out decimal value) =>
             decimal.TryParse(
                 text?.Trim(),
@@ -891,7 +957,6 @@ namespace dosCRM.UI.ViewModels
                 CultureInfo.CurrentCulture,
                 out value);
 
-        // ArgumentException lægger " (Parameter 'navn')" bag på beskeden. Det skal brugeren ikke se.
         private static string CleanMessage(string message)
         {
             var index = message.IndexOf(" (Parameter", StringComparison.Ordinal);
