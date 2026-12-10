@@ -110,7 +110,6 @@ namespace dosCRM.Core.Repositories
             }
         }
 
-        // ContactPersonRepository.cs (tilføj i klassen)
         public void Delete(int contactPersonId, int customerId)
         {
             try
@@ -134,8 +133,6 @@ namespace dosCRM.Core.Repositories
                     UserMessage(ex, "Der opstod en fejl ved sletning af kontaktpersonen."), ex);
             }
         }
-
-
 
         // Fejl 50003 og 50005 er vores egne, danske beskeder fra procedurerne og kan vises til brugeren.
         private static string UserMessage(SqlException ex, string fallback) =>

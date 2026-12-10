@@ -606,7 +606,7 @@ namespace dosCRM.UI.ViewModels
         private void DeleteAssignment(AssignmentRowViewModel row)
         {
             var confirmed = _confirmDelete(
-                $"Er du sikker på, at du vil slette opgaven '{row.Title}' samt dens aftale og noter?",
+                $"Er du sikker på, at du vil slette opgaven '{row.Title}' samt dens aftale og noter? Opgaven kan kun slettes, før aftalen er startet.",
                 "Bekræft sletning af opgave");
 
             if (!confirmed)

@@ -62,7 +62,7 @@
                             <DataTemplate>
                                 <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,10" Background="#FFFFFF">
                                     <DockPanel>
-                                        
+
                                         <Button DockPanel.Dock="Right"
                                                     Content="Rediger aftale"
                                                     Command="{Binding DataContext.OpenEditAgreementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

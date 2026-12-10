@@ -96,7 +96,7 @@ namespace dosCRM.UI.ViewModels
         private void DeleteCustomer(Customer customer)
         {
             var confirmed = _confirmDelete(
-                $"Er du sikker på, at du vil slette kunden '{customer.Name}'? Alle tilhørende kontaktpersoner, opgaver, aftaler og noter slettes også.",
+                $"Er du sikker på, at du vil slette kunden '{customer.Name}'? Kontaktpersonerne slettes også. En kunde med opgaver kan ikke slettes.",
                 "Bekræft sletning af kunde");
 
             if (!confirmed)

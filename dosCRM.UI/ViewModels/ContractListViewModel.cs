@@ -118,7 +118,7 @@ namespace dosCRM.UI.ViewModels
         private void DeleteContract(ContractRowViewModel row)
         {
             var confirmed = _confirmDelete(
-                $"Er du sikker på, at du vil slette opgaven '{row.Title}' og dens aftale ({row.CustomerName})?",
+                $"Er du sikker på, at du vil slette opgaven '{row.Title}' og dens aftale ({row.CustomerName})? Opgaven kan kun slettes, før aftalen er startet.",
                 "Bekræft sletning");
 
             if (!confirmed)

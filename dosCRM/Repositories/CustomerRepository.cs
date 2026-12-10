@@ -157,8 +157,8 @@ namespace dosCRM.Core.Repositories
             }
         }
 
-        // Fejl 50001-50007 og 50010 er vores egne, danske beskeder fra procedurerne og kan vises til brugeren.
+        // Fejl 50001-50007, 50010 og 50020 er vores egne, danske beskeder fra procedurerne og kan vises til brugeren.
         private static string UserMessage(SqlException ex, string fallback) =>
-            ex.Number is (>= 50001 and <= 50007) or 50010 ? ex.Message : fallback;
+            ex.Number is (>= 50001 and <= 50007) or 50010 or 50020 ? ex.Message : fallback;
     }
 }

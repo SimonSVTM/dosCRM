@@ -219,9 +219,9 @@ namespace dosCRM.Core.Repositories
                 (object?)agreement.AgreementDocumentPath ?? DBNull.Value;
         }
 
-        // Fejl 50004, 50008, 50011 og 50012 er vores egne, danske beskeder fra procedurerne
+        // Fejl 50004, 50008, 50011, 50012 og 50021 er vores egne, danske beskeder fra procedurerne
         // og kan vises til brugeren.
         private static string UserMessage(SqlException ex, string fallback) =>
-            ex.Number is 50004 or 50008 or 50011 or 50012 ? ex.Message : fallback;
+            ex.Number is 50004 or 50008 or 50011 or 50012 or 50021 ? ex.Message : fallback;
     }
 }
