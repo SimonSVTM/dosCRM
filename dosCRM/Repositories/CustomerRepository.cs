@@ -134,8 +134,31 @@ namespace dosCRM.Core.Repositories
             }
         }
 
-        // Fejl 50001-50007 og 50010 er vores egne, danske beskeder fra procedurerne og kan vises til brugeren.
+        public void Delete(int customerId)
+        {
+            try
+            {
+                using var connection = new SqlConnection(_connectionString);
+                using var command = new SqlCommand("app.usp_Customer_Delete", connection)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                command.Parameters.Add("@CustomerId", SqlDbType.Int).Value = customerId;
+
+                connection.Open();
+                command.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Debug.WriteLine($"[LOG] SQL-fejl {ex.Number}: {ex.Message}");
+                throw new InvalidOperationException(
+                    UserMessage(ex, "Der opstod en fejl ved sletning af kunden. Prøv igen senere."), ex);
+            }
+        }
+
+        // Fejl 50001-50007, 50010 og 50020 er vores egne, danske beskeder fra procedurerne og kan vises til brugeren.
         private static string UserMessage(SqlException ex, string fallback) =>
-            ex.Number is (>= 50001 and <= 50007) or 50010 ? ex.Message : fallback;
+            ex.Number is (>= 50001 and <= 50007) or 50010 or 50020 ? ex.Message : fallback;
     }
 }
