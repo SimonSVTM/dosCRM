@@ -1807,101 +1807,164 @@ GO
 -- -----------------------------------------------------------
 -- PROCEDURER: KALENDERBEGIVENHED
 -- -----------------------------------------------------------
+-- Fejlnumre for Epic B:
+--   50013 sluttid skal ligge efter starttid
+--   50014 kalenderbegivenheden blev ikke fundet
+--   50015 datoen ligger uden for opgavens aftaleperiode
+--   50016 datoen ligger i fremtiden (kun tidsregistrering)
+--   50017 varigheden skal vaere over 0 og hoejst 24 timer
+--   50018 tiden er allerede registreret ud fra begivenheden (samme ydelsestype)
+--   50019 tidsregistreringen blev ikke fundet
+-- -----------------------------------------------------------
 
-/* Opretter en kalenderbegivenhed (UC-B1) og sender det nye id tilbage. */
+/* Opretter en kalenderbegivenhed (UC-B1) og sender det nye id tilbage.
+   Datoen skal ligge inden for opgavens aftaleperiode. */
 CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_Create
-@AssignmentId INT,
-@EventDate DATE,
-@StartTime TIME(0),
-@EndTime TIME(0),
-@Description NVARCHAR(500) = NULL,
-@CalendarEventId INT OUTPUT
+    @AssignmentId    INT,
+    @EventDate       DATE,
+    @StartTime       TIME(0),
+    @EndTime         TIME(0),
+    @Description     NVARCHAR(500) = NULL,
+    @CalendarEventId INT OUTPUT
 AS
 BEGIN
-IF NOT EXISTS (SELECT 1 FROM dbo.Assignment WHERE AssignmentId = @AssignmentId)
-THROW 50008, N'Opgaven findes ikke.', 1;
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-IF @EndTime <= @StartTime
-THROW 50013, N'Sluttid skal ligge efter starttid.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Assignment WHERE AssignmentId = @AssignmentId)
+        THROW 50008, N'Opgaven blev ikke fundet.', 1;
 
-INSERT INTO dbo.CalendarEvent (AssignmentId, EventDate, StartTime, EndTime, Description)
-VALUES (@AssignmentId, @EventDate, @StartTime, @EndTime, @Description);
+    IF @EndTime <= @StartTime
+        THROW 50013, N'Sluttid skal ligge efter starttid.', 1;
 
-SET @CalendarEventId = SCOPE_IDENTITY();
+    IF NOT EXISTS (SELECT 1 FROM dbo.Agreement
+                   WHERE AssignmentId = @AssignmentId
+                     AND @EventDate >= ValidFrom
+                     AND (ValidTo IS NULL OR @EventDate <= ValidTo))
+        THROW 50015, N'Datoen ligger uden for opgavens aftaleperiode.', 1;
+
+    INSERT INTO dbo.CalendarEvent (AssignmentId, EventDate, StartTime, EndTime, Description)
+    VALUES (@AssignmentId, @EventDate, @StartTime, @EndTime, @Description);
+
+    SET @CalendarEventId = SCOPE_IDENTITY();
 END;
 GO
 
-/* Henter Kalenderbegivenheder i en periode med kunde og opgave (UC-B4). */
+/* Henter kalenderbegivenheder i en periode med kunde, opgave og antal registreringer (UC-B4). */
 CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_GetByPeriod
-@FromDate DATE,
-@ToDate DATE
+    @FromDate DATE,
+    @ToDate   DATE
 AS
 BEGIN
+    SET NOCOUNT ON;
 
-SELECT CalendarEvent.CalendarEventId,
-CalendarEvent.AssignmentId,
-CalendarEvent.EventDate,
-CalendarEvent.StartTime,
-CalendarEvent.EndTime,
-CalendarEvent.Description,
-Assignment.Title AS AssignmentTitle,
-Customer.Name AS CustomerName
-
-FROM dbo.CalendarEvent
-JOIN dbo.Assignment ON Assignment.AssignmentId = CalendarEvent.AssignmentId
-JOIN dbo.Customer ON Customer.CustomerId = Assignment.CustomerId
-WHERE CalendarEvent.EventDate BETWEEN @FromDate AND @ToDate
-ORDER BY CalendarEvent.EventDate, CalendarEvent.StartTime;
+    SELECT ce.CalendarEventId,
+           ce.AssignmentId,
+           c.Name       AS CustomerName,
+           a.Title      AS Title,
+           ce.EventDate,
+           ce.StartTime,
+           ce.EndTime,
+           ce.Description,
+           (SELECT COUNT(*) FROM dbo.TimeRegistration tr
+             WHERE tr.CalendarEventId = ce.CalendarEventId) AS RegistrationCount
+    FROM dbo.CalendarEvent ce
+    JOIN dbo.Assignment a ON a.AssignmentId = ce.AssignmentId
+    JOIN dbo.Customer   c ON c.CustomerId   = a.CustomerId
+    WHERE ce.EventDate BETWEEN @FromDate AND @ToDate
+    ORDER BY ce.EventDate, ce.StartTime;
 END;
 GO
 
-/* Retter en kalenderbegivenhed (UC-B5). Kan ikke rettes, hvis der er registreret tid */
+/* Henter én kalenderbegivenhed med samme kolonner som oversigten (UC-B2 og UC-B5).
+   Findes den ikke, er resultatet tomt. */
+CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_GetById
+    @CalendarEventId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT ce.CalendarEventId,
+           ce.AssignmentId,
+           c.Name       AS CustomerName,
+           a.Title      AS Title,
+           ce.EventDate,
+           ce.StartTime,
+           ce.EndTime,
+           ce.Description,
+           (SELECT COUNT(*) FROM dbo.TimeRegistration tr
+             WHERE tr.CalendarEventId = ce.CalendarEventId) AS RegistrationCount
+    FROM dbo.CalendarEvent ce
+    JOIN dbo.Assignment a ON a.AssignmentId = ce.AssignmentId
+    JOIN dbo.Customer   c ON c.CustomerId   = a.CustomerId
+    WHERE ce.CalendarEventId = @CalendarEventId;
+END;
+GO
+
+/* Retter dato, tid og notat paa en kalenderbegivenhed (UC-B5).
+   Begivenheden kan altid rettes. Opgaven kan ikke skiftes. */
 CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_Update
-@CalendarEventId INT,
-@AssignmentId INT,
-@EventDate DATE,
-@StartTime TIME(0),
-@EndTime TIME(0),
-@Description NVARCHAR(500) = NULL
-AS 
+    @CalendarEventId INT,
+    @EventDate       DATE,
+    @StartTime       TIME(0),
+    @EndTime         TIME(0),
+    @Description     NVARCHAR(500) = NULL
+AS
 BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-IF NOT EXISTS (SELECT 1 FROM dbo.CalendarEvent WHERE CalendarEventId = @CalendarEventId)
-THROW 50014, N'Kalenderbegivenheden findes ikke.', 1;
+    DECLARE @AssignmentId INT;
 
-IF EXISTS (SELECT 1 FROM dbo.TimeRegistration WHERE CalendarEventId = @CalendarEventId)
-THROW 50015, N'Der er registreret tid på kalenderbegivenheden, så den kan ikke ændres.', 1;
+    SELECT @AssignmentId = AssignmentId
+    FROM dbo.CalendarEvent
+    WHERE CalendarEventId = @CalendarEventId;
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Assignment WHERE AssignmentId = @AssignmentId)
-THROW 50008, N'Opgaven findes ikke.', 1;
+    IF @AssignmentId IS NULL
+        THROW 50014, N'Kalenderbegivenheden blev ikke fundet.', 1;
 
-IF @EndTime <= @StartTime
-THROW 50013, N'Sluttid skal ligge efter starttid.', 1;
+    IF @EndTime <= @StartTime
+        THROW 50013, N'Sluttid skal ligge efter starttid.', 1;
 
-UPDATE dbo.CalendarEvent
-SET AssignmentId = @AssignmentId,
-EventDate = @EventDate,
-StartTime = @StartTime,
-EndTime = @EndTime,
-Description = @Description
-WHERE CalendarEventId = @CalendarEventId;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Agreement
+                   WHERE AssignmentId = @AssignmentId
+                     AND @EventDate >= ValidFrom
+                     AND (ValidTo IS NULL OR @EventDate <= ValidTo))
+        THROW 50015, N'Datoen ligger uden for opgavens aftaleperiode.', 1;
+
+    UPDATE dbo.CalendarEvent
+    SET EventDate   = @EventDate,
+        StartTime   = @StartTime,
+        EndTime     = @EndTime,
+        Description = @Description
+    WHERE CalendarEventId = @CalendarEventId;
 END;
 GO
 
-/* Sletter en kalenderbegivenhed (UC-B5). Kan ikke slettes, hvis der er registreret tid */
+/* Sletter en kalenderbegivenhed (UC-B5).
+   Begivenhedens tidsregistreringer slettes med i samme transaktion. */
 CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_Delete
-@CalendarEventId INT
-AS 
+    @CalendarEventId INT
+AS
 BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-IF NOT EXISTS (SELECT 1 FROM dbo.CalendarEvent WHERE CalendarEventId = @CalendarEventId)
-THROW 50014, N'Kalenderbegivenheden findes ikke.', 1;
+    BEGIN TRY
+        BEGIN TRANSACTION;
 
-IF EXISTS (SELECT 1 FROM dbo.TimeRegistration WHERE CalendarEventId = @CalendarEventId)
-THROW 50016, N'Der er registreret tid på kalenderbegivenheden, så den kan ikke slettes.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.CalendarEvent WHERE CalendarEventId = @CalendarEventId)
+            THROW 50014, N'Kalenderbegivenheden blev ikke fundet.', 1;
 
-DELETE FROM dbo.CalendarEvent
-WHERE CalendarEventId = @CalendarEventId;
+        DELETE FROM dbo.TimeRegistration WHERE CalendarEventId = @CalendarEventId;
+        DELETE FROM dbo.CalendarEvent    WHERE CalendarEventId = @CalendarEventId;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
 END;
 GO
 
@@ -1910,82 +1973,139 @@ GO
 -- ---------------------------------------------------
 
 /* Opretter en tidsregistrering (UC-B2 og UC-B3) og sender det nye id tilbage.
-CalendarEventId er tom ved UC-b3. */
+   @CalendarEventId er tom ved UC-B3.
+   Datoen skal ligge inden for aftaleperioden og maa ikke ligge i fremtiden. */
 CREATE OR ALTER PROCEDURE app.usp_TimeRegistration_Create
-@AssignmentId INT,
-@CalendarEventId INT = NULL,
-@RegistrationDate DATE,
-@ServiceType NVARCHAR(20),
-@DurationHours DECIMAL(5,2),
-@Description NVARCHAR(500) = NULL,
-@TimeRegistrationId INT OUTPUT
+    @AssignmentId       INT,
+    @CalendarEventId    INT = NULL,
+    @RegistrationDate   DATE,
+    @ServiceType        NVARCHAR(20),
+    @DurationHours      DECIMAL(5,2),
+    @Description        NVARCHAR(500) = NULL,
+    @TimeRegistrationId INT OUTPUT
 AS
 BEGIN
-IF NOT EXISTS (SELECT 1 FROM dbo.Assignment WHERE AssignmentId = @AssignmentId)
-THROW 50008, N'Opgaven findes ikke.', 1;
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-IF @DurationHours <= 0
-THROW 50017, N'Varigheden skal være over 0.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Assignment WHERE AssignmentId = @AssignmentId)
+        THROW 50008, N'Opgaven blev ikke fundet.', 1;
 
-IF @CalendarEventId IS NOT NULL
-AND EXISTS (SELECT 1 FROM dbo.TimeRegistration WHERE CalendarEventId = @CalendarEventId AND ServiceType = @ServiceType)
-THROW 50018, N'Tiden er allerede registreret ud fra kalenderbegivenheden.', 1;
+    IF @DurationHours <= 0 OR @DurationHours > 24
+        THROW 50017, N'Varigheden skal være over 0 og højst 24 timer.', 1;
 
-INSERT INTO dbo.TimeRegistration
-(AssignmentId, CalendarEventId, RegistrationDate, ServiceType, DurationHours, Description)
-VALUES
-(@AssignmentId, @CalendarEventId, @RegistrationDate, @ServiceType, @DurationHours, @Description);
+    IF @RegistrationDate > CAST(GETDATE() AS DATE)
+        THROW 50016, N'Datoen må ikke ligge i fremtiden.', 1;
 
-SET @TimeRegistrationId = SCOPE_IDENTITY();
+    IF NOT EXISTS (SELECT 1 FROM dbo.Agreement
+                   WHERE AssignmentId = @AssignmentId
+                     AND @RegistrationDate >= ValidFrom
+                     AND (ValidTo IS NULL OR @RegistrationDate <= ValidTo))
+        THROW 50015, N'Datoen ligger uden for opgavens aftaleperiode.', 1;
+
+    IF @CalendarEventId IS NOT NULL
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM dbo.CalendarEvent
+                       WHERE CalendarEventId = @CalendarEventId
+                         AND AssignmentId    = @AssignmentId)
+            THROW 50014, N'Kalenderbegivenheden blev ikke fundet.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.TimeRegistration
+                   WHERE CalendarEventId = @CalendarEventId
+                     AND ServiceType     = @ServiceType)
+            THROW 50018, N'Tiden er allerede registreret ud fra kalenderbegivenheden.', 1;
+    END
+
+    INSERT INTO dbo.TimeRegistration
+        (AssignmentId, CalendarEventId, RegistrationDate, ServiceType, DurationHours, Description)
+    VALUES
+        (@AssignmentId, @CalendarEventId, @RegistrationDate, @ServiceType, @DurationHours, @Description);
+
+    SET @TimeRegistrationId = SCOPE_IDENTITY();
 END;
 GO
 
-/* Henter tidsregistreringerne på en opgave, nyeste først (UC-B6). */
+/* Henter tidsregistreringerne paa en opgave, nyeste foerst (UC-B6). */
 CREATE OR ALTER PROCEDURE app.usp_TimeRegistration_GetByAssignment
-@AssignmentId INT
+    @AssignmentId INT
 AS
 BEGIN
-SELECT TimeRegistrationId, AssignmentId, CalendarEventId, RegistrationDate, ServiceType, DurationHours, Description
-FROM dbo.TimeRegistration
-WHERE AssignmentId = @AssignmentId
-ORDER BY RegistrationDate DESC;
+    SET NOCOUNT ON;
+
+    SELECT TimeRegistrationId, AssignmentId, CalendarEventId,
+           RegistrationDate, ServiceType, DurationHours, Description
+    FROM dbo.TimeRegistration
+    WHERE AssignmentId = @AssignmentId
+    ORDER BY RegistrationDate DESC, TimeRegistrationId DESC;
 END;
 GO
 
-/* Retter en tidsregistrering (UC-B6): Dato, ydelsestype, varighed og beskrivelse */
+/* Retter en tidsregistrering (UC-B6): dato, ydelsestype, varighed og beskrivelse.
+   Samme regler som ved oprettelse. Opgave og kobling til begivenhed aendres ikke. */
 CREATE OR ALTER PROCEDURE app.usp_TimeRegistration_Update
-@TimeRegistrationId INT, 
-@RegistrationDate DATE,
-@ServiceType NVARCHAR(20),
-@DurationHours DECIMAL(5,2),
-@Description NVARCHAR(500) = NULL
-AS 
+    @TimeRegistrationId INT,
+    @RegistrationDate   DATE,
+    @ServiceType        NVARCHAR(20),
+    @DurationHours      DECIMAL(5,2),
+    @Description        NVARCHAR(500) = NULL
+AS
 BEGIN
-IF NOT EXISTS (SELECT 1 FROM dbo.TimeRegistration WHERE TimeRegistrationId = @TimeRegistrationId)
-THROW 50019, N'Tidsregistreringen findes ikke.', 1;
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-IF @DurationHours <= 0
-THROW 50017, N'Varigheden skal være over 0.', 1;
+    DECLARE @AssignmentId    INT;
+    DECLARE @CalendarEventId INT;
 
-UPDATE dbo.TimeRegistration
-SET RegistrationDate = @RegistrationDate,
-ServiceType = @ServiceType,
-DurationHours = @DurationHours,
-Description = @Description
-WHERE TimeRegistrationId = @TimeRegistrationId;
+    SELECT @AssignmentId    = AssignmentId,
+           @CalendarEventId = CalendarEventId
+    FROM dbo.TimeRegistration
+    WHERE TimeRegistrationId = @TimeRegistrationId;
+
+    IF @AssignmentId IS NULL
+        THROW 50019, N'Tidsregistreringen blev ikke fundet.', 1;
+
+    IF @DurationHours <= 0 OR @DurationHours > 24
+        THROW 50017, N'Varigheden skal være over 0 og højst 24 timer.', 1;
+
+    IF @RegistrationDate > CAST(GETDATE() AS DATE)
+        THROW 50016, N'Datoen må ikke ligge i fremtiden.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Agreement
+                   WHERE AssignmentId = @AssignmentId
+                     AND @RegistrationDate >= ValidFrom
+                     AND (ValidTo IS NULL OR @RegistrationDate <= ValidTo))
+        THROW 50015, N'Datoen ligger uden for opgavens aftaleperiode.', 1;
+
+    -- En begivenhed kan kun have én registrering pr. ydelsestype
+    IF @CalendarEventId IS NOT NULL
+       AND EXISTS (SELECT 1 FROM dbo.TimeRegistration
+                   WHERE CalendarEventId    = @CalendarEventId
+                     AND ServiceType        = @ServiceType
+                     AND TimeRegistrationId <> @TimeRegistrationId)
+        THROW 50018, N'Tiden er allerede registreret ud fra kalenderbegivenheden.', 1;
+
+    UPDATE dbo.TimeRegistration
+    SET RegistrationDate = @RegistrationDate,
+        ServiceType      = @ServiceType,
+        DurationHours    = @DurationHours,
+        Description      = @Description
+    WHERE TimeRegistrationId = @TimeRegistrationId;
 END;
 GO
 
 /* Sletter en tidsregistrering (UC-B6). */
 CREATE OR ALTER PROCEDURE app.usp_TimeRegistration_Delete
-@TimeRegistrationId INT
-AS 
+    @TimeRegistrationId INT
+AS
 BEGIN
-IF NOT EXISTS (SELECT 1 FROM dbo.TimeRegistration WHERE TimeRegistrationId = @TimeRegistrationId)
-THROW 50019, N'Tidsregistreringen findes ikke.', 1;
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-DELETE FROM dbo.TimeRegistration
-WHERE TimeRegistrationId = @TimeRegistrationId;
+    DELETE FROM dbo.TimeRegistration
+    WHERE TimeRegistrationId = @TimeRegistrationId;
+
+    IF @@ROWCOUNT = 0
+        THROW 50019, N'Tidsregistreringen blev ikke fundet.', 1;
 END;
 GO
 

@@ -10,12 +10,29 @@ namespace dosCRM.UI.ViewModels
 {
     public class MainViewModel : ViewModelBase
     {
+        // Menupunkterne i venstre side
+        private enum MenuSection
+        {
+            Customers,
+            Contracts,
+            Calendar,
+            Registrations
+        }
+
         private readonly ICustomerRepository _customerRepository;
         private readonly CustomerListViewModel _customerListViewModel;
         private readonly CustomerDetailsViewModel _customerDetailsViewModel;
         private readonly CreateCustomerViewModel _createCustomerViewModel;
         private readonly EditCustomerViewModel _editCustomerViewModel;
         private readonly ContractListViewModel _contractListViewModel;
+
+        // Epic B: kalender og tidsregistrering
+        private readonly CalendarViewModel _calendarViewModel;
+        private readonly EventDetailsViewModel _eventDetailsViewModel;
+        private readonly EventFormViewModel _eventFormViewModel;
+        private readonly RegisterTimeViewModel _registerTimeViewModel;
+        private readonly TimeRegistrationListViewModel _timeRegistrationListViewModel;
+        private readonly EditTimeRegistrationViewModel _editTimeRegistrationViewModel;
 
         private object _currentView = null!;
         public object CurrentView
@@ -46,29 +63,27 @@ namespace dosCRM.UI.ViewModels
         public bool HasErrorMessage => !string.IsNullOrWhiteSpace(ErrorMessage);
 
         // Styrer, hvilken menuknap der er markeret
-        private bool _isContractsActive;
-        public bool IsContractsActive
-        {
-            get => _isContractsActive;
-            private set
-            {
-                if (SetField(ref _isContractsActive, value))
-                    OnPropertyChanged(nameof(IsCustomersActive));
-            }
-        }
+        private MenuSection _activeSection = MenuSection.Customers;
 
-        public bool IsCustomersActive => !IsContractsActive;
+        public bool IsCustomersActive => _activeSection == MenuSection.Customers;
+        public bool IsContractsActive => _activeSection == MenuSection.Contracts;
+        public bool IsCalendarActive => _activeSection == MenuSection.Calendar;
+        public bool IsRegistrationsActive => _activeSection == MenuSection.Registrations;
 
         public string CurrentDateText { get; } = DateTime.Now.ToString("dddd 'den' d. MMMM yyyy");
 
         public RelayCommand CustomersViewCommand { get; }
         public RelayCommand ContractsViewCommand { get; }
+        public RelayCommand CalendarViewCommand { get; }
+        public RelayCommand RegistrationsViewCommand { get; }
 
         public MainViewModel(
             ICustomerRepository customerRepository,
             IContactPersonRepository contactPersonRepository,
             IAssignmentRepository assignmentRepository,
-            IAssignmentNoteRepository noteRepository)
+            IAssignmentNoteRepository noteRepository,
+            ICalendarEventRepository calendarEventRepository,
+            ITimeRegistrationRepository timeRegistrationRepository)
         {
             _customerRepository = customerRepository;
 
@@ -95,8 +110,46 @@ namespace dosCRM.UI.ViewModels
                 OpenAgreementEditor,
                 ConfirmDelete);
 
+            _calendarViewModel = new CalendarViewModel(
+                calendarEventRepository,
+                OpenNewEvent,
+                OpenRegisterTimeFromCalendar,
+                OpenEventDetailsById);
+            _eventDetailsViewModel = new EventDetailsViewModel(
+                calendarEventRepository,
+                timeRegistrationRepository,
+                OpenCalendar,
+                OpenRegisterTimeFromEvent,
+                OpenEditEvent,
+                ConfirmDelete);
+            _eventFormViewModel = new EventFormViewModel(
+                customerRepository,
+                assignmentRepository,
+                calendarEventRepository,
+                OpenCalendar,
+                OpenEventDetails);
+            _registerTimeViewModel = new RegisterTimeViewModel(
+                customerRepository,
+                assignmentRepository,
+                calendarEventRepository,
+                timeRegistrationRepository,
+                OpenCalendar,
+                OpenRegistrationList);
+            _timeRegistrationListViewModel = new TimeRegistrationListViewModel(
+                assignmentRepository,
+                timeRegistrationRepository,
+                OpenRegisterTimeFromList,
+                OpenEditRegistration,
+                ConfirmDelete);
+            _editTimeRegistrationViewModel = new EditTimeRegistrationViewModel(
+                assignmentRepository,
+                timeRegistrationRepository,
+                OpenRegistrationList);
+
             CustomersViewCommand = new RelayCommand(OpenCustomerList);
             ContractsViewCommand = new RelayCommand(OpenContractList);
+            CalendarViewCommand = new RelayCommand(() => OpenCalendar(null, null));
+            RegistrationsViewCommand = new RelayCommand(() => OpenRegistrationList(null));
 
             // Selv om databasen ikke svarer, skal vinduet åbne og vise en fejl
             CurrentView = _customerListViewModel;
@@ -140,10 +193,23 @@ namespace dosCRM.UI.ViewModels
             }
         }
 
+        // Markerer menuknappen og fortæller viewet, at markeringen er ændret
+        private void SetSection(MenuSection section)
+        {
+            _activeSection = section;
+
+            OnPropertyChanged(nameof(IsCustomersActive));
+            OnPropertyChanged(nameof(IsContractsActive));
+            OnPropertyChanged(nameof(IsCalendarActive));
+            OnPropertyChanged(nameof(IsRegistrationsActive));
+        }
+
+        // ---------- Epic A: kunder og aftaler ----------
+
         private void OpenCustomerList() => Navigate(() =>
         {
             _customerListViewModel.LoadCustomers();
-            IsContractsActive = false;
+            SetSection(MenuSection.Customers);
             BreadcrumbText = "Kunder";
             CurrentView = _customerListViewModel;
         });
@@ -151,7 +217,7 @@ namespace dosCRM.UI.ViewModels
         private void OpenContractList() => Navigate(() =>
         {
             _contractListViewModel.LoadContracts();
-            IsContractsActive = true;
+            SetSection(MenuSection.Contracts);
             BreadcrumbText = "Aftaler";
             CurrentView = _contractListViewModel;
         });
@@ -180,7 +246,7 @@ namespace dosCRM.UI.ViewModels
         private void OpenCreateCustomer() => Navigate(() =>
         {
             _createCustomerViewModel.LoadCustomers();
-            IsContractsActive = false;
+            SetSection(MenuSection.Customers);
             BreadcrumbText = "Kunder  /  Opret kunde";
             CurrentView = _createCustomerViewModel;
         });
@@ -191,7 +257,7 @@ namespace dosCRM.UI.ViewModels
         private void OpenCustomerDetails(Customer customer, string? bannerMessage) => Navigate(() =>
         {
             _customerDetailsViewModel.LoadCustomer(customer, bannerMessage);
-            IsContractsActive = false;
+            SetSection(MenuSection.Customers);
             BreadcrumbText = $"Kunder  /  {customer.Name}";
             CurrentView = _customerDetailsViewModel;
         });
@@ -199,9 +265,93 @@ namespace dosCRM.UI.ViewModels
         private void OpenEditCustomer(Customer customer) => Navigate(() =>
         {
             _editCustomerViewModel.LoadCustomer(customer);
-            IsContractsActive = false;
+            SetSection(MenuSection.Customers);
             BreadcrumbText = $"Kunder  /  {customer.Name}  /  Rediger kunde";
             CurrentView = _editCustomerViewModel;
+        });
+
+        // ---------- Epic B: kalender ----------
+
+        // Kalenderen på ugen med datoen (uden dato: den uge, der sidst blev vist)
+        private void OpenCalendar(DateOnly? dateInWeek, string? message) => Navigate(() =>
+        {
+            _calendarViewModel.LoadWeek(dateInWeek, message);
+            SetSection(MenuSection.Calendar);
+            BreadcrumbText = "Kalender";
+            CurrentView = _calendarViewModel;
+        });
+
+        private void OpenEventDetailsById(int calendarEventId) => OpenEventDetails(calendarEventId, null);
+
+        private void OpenEventDetails(int calendarEventId, string? message) => Navigate(() =>
+        {
+            _eventDetailsViewModel.LoadEvent(calendarEventId, message);
+            SetSection(MenuSection.Calendar);
+            BreadcrumbText = "Kalender  /  Kalenderbegivenhed";
+            CurrentView = _eventDetailsViewModel;
+        });
+
+        private void OpenNewEvent() => Navigate(() =>
+        {
+            _eventFormViewModel.LoadForCreate();
+            SetSection(MenuSection.Calendar);
+            BreadcrumbText = "Kalender  /  Ny kalenderbegivenhed";
+            CurrentView = _eventFormViewModel;
+        });
+
+        private void OpenEditEvent(int calendarEventId) => Navigate(() =>
+        {
+            _eventFormViewModel.LoadForEdit(calendarEventId);
+            SetSection(MenuSection.Calendar);
+            BreadcrumbText = "Kalender  /  Kalenderbegivenhed  /  Rediger";
+            CurrentView = _eventFormViewModel;
+        });
+
+        // ---------- Epic B: tidsregistrering ----------
+
+        // UC-B2: registrér tid ud fra en kalenderbegivenhed
+        private void OpenRegisterTimeFromEvent(int calendarEventId) => Navigate(() =>
+        {
+            _registerTimeViewModel.LoadForEvent(calendarEventId);
+            SetSection(MenuSection.Calendar);
+            BreadcrumbText = "Kalender  /  Kalenderbegivenhed  /  Registrér tid";
+            CurrentView = _registerTimeViewModel;
+        });
+
+        // UC-B3 fra kalenderen
+        private void OpenRegisterTimeFromCalendar() => Navigate(() =>
+        {
+            _registerTimeViewModel.LoadWithoutEvent(true);
+            SetSection(MenuSection.Calendar);
+            BreadcrumbText = "Kalender  /  Registrér tid";
+            CurrentView = _registerTimeViewModel;
+        });
+
+        // UC-B3 fra listen over tidsregistreringer
+        private void OpenRegisterTimeFromList() => Navigate(() =>
+        {
+            _registerTimeViewModel.LoadWithoutEvent(false);
+            SetSection(MenuSection.Registrations);
+            BreadcrumbText = "Tidsregistrering  /  Ny tidsregistrering";
+            CurrentView = _registerTimeViewModel;
+        });
+
+        // UC-B6: listen over tidsregistreringer
+        private void OpenRegistrationList(string? message) => Navigate(() =>
+        {
+            _timeRegistrationListViewModel.Load(message);
+            SetSection(MenuSection.Registrations);
+            BreadcrumbText = "Tidsregistrering";
+            CurrentView = _timeRegistrationListViewModel;
+        });
+
+        // UC-B7: redigér en tidsregistrering
+        private void OpenEditRegistration(int assignmentId, int timeRegistrationId) => Navigate(() =>
+        {
+            _editTimeRegistrationViewModel.Load(assignmentId, timeRegistrationId);
+            SetSection(MenuSection.Registrations);
+            BreadcrumbText = "Tidsregistrering  /  Rediger tidsregistrering";
+            CurrentView = _editTimeRegistrationViewModel;
         });
 
         private static bool ConfirmDelete(string message, string title) =>
