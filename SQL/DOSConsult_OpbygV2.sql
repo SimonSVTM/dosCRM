@@ -1,27 +1,25 @@
 ﻿-- ============================================================
--- DOSConsult - samlet opbygning af databasen (Epic A)
--- Koer HELE scriptet i SSMS (Ctrl+A, Execute). Det erstatter de fem
--- gamle filer: UC1Kunde, UC1KontaktPerson_Projekt, UC2OpgaveAftale,
--- UC1RetKundeOgKontaktperson og UC5Opgavenote.
+-- DOSConsult - samlet opbygning af databasen (Epic A og Epic B)
+-- Pensumversion: kun SQL fra undervisningen (DDL, DML, DQL, procedurer,
+-- transaktioner, GRANT). Procedurenavne, parametre, kolonner og fejlnumre
+-- er de samme som i DOSConsult_Opbyg.sql, saa C#-koden er uaendret.
 --
--- Scriptet kan koeres flere gange og aendrer ikke eksisterende data.
--- Tabellen PostalCode udfyldes med alle danske postnumre.
--- Vil du starte helt forfra, saa koer FoerstNulstil først (se bunden af filen).
+-- Koer HELE scriptet i SSMS (Ctrl+A, Execute) paa en maskine UDEN databasen.
+-- Vil du starte helt forfra, saa koer FoerstNulstil (se bunden af filen).
+-- Tekstrensning (trim, tom tekst til NULL) sker i C#-modellerne.
 -- ============================================================
 
 USE master;
 GO
 
 
-IF DB_ID(N'DOSConsult') IS NULL
-    CREATE DATABASE DOSConsult;
+CREATE DATABASE DOSConsult;
 GO
 
 USE DOSConsult;
 GO
 
-IF SCHEMA_ID(N'app') IS NULL
-    EXEC(N'CREATE SCHEMA app AUTHORIZATION dbo;');
+CREATE SCHEMA app;
 GO
 
 -- ------------------------------------------------------------
@@ -29,20 +27,16 @@ GO
 -- ------------------------------------------------------------
 
 -- Postnummer -> by (et postnummer har én by)
-IF OBJECT_ID(N'dbo.PostalCode', N'U') IS NULL
-    CREATE TABLE dbo.PostalCode (
-        PostalCode CHAR(4)      NOT NULL CONSTRAINT PK_PostalCode PRIMARY KEY,
-        City       NVARCHAR(50) NOT NULL,
-        CONSTRAINT CK_PostalCode_Format CHECK (PostalCode LIKE '[0-9][0-9][0-9][0-9]')
+CREATE TABLE dbo.PostalCode (
+        PostalCode NVARCHAR(4) NOT NULL CONSTRAINT PK_PostalCode PRIMARY KEY,
+        City       NVARCHAR(50) NOT NULL
     );
 GO
 
 -- Alle danske postnumre og byer (PostNord, postnummerfil af 17-10-2020, hentet via pakken dk-postals).
 -- Firmapostnumre (0783-0785) og 0960 "Udland" er udeladt, da de ikke er byer.
--- Har databasen allerede et postnummer, roeres det ikke.
 INSERT INTO dbo.PostalCode (PostalCode, City)
-SELECT v.PostalCode, v.City
-FROM (VALUES
+VALUES
     (N'0800', N'Høje Taastrup'),
     (N'0900', N'København C'),
     (N'0913', N'Københavns Pakkecent'),
@@ -442,13 +436,10 @@ FROM (VALUES
     (N'1771', N'København V'),
     (N'1772', N'København V'),
     (N'1773', N'København V'),
-    (N'1774', N'København V')
-) AS v(PostalCode, City)
-WHERE NOT EXISTS (SELECT 1 FROM dbo.PostalCode AS p WHERE p.PostalCode = v.PostalCode);
+    (N'1774', N'København V');
 
 INSERT INTO dbo.PostalCode (PostalCode, City)
-SELECT v.PostalCode, v.City
-FROM (VALUES
+VALUES
     (N'1775', N'København V'),
     (N'1777', N'København V'),
     (N'1780', N'København V'),
@@ -848,13 +839,10 @@ FROM (VALUES
     (N'5900', N'Rudkøbing'),
     (N'5932', N'Humble'),
     (N'5935', N'Bagenkop'),
-    (N'5943', N'Strynø')
-) AS v(PostalCode, City)
-WHERE NOT EXISTS (SELECT 1 FROM dbo.PostalCode AS p WHERE p.PostalCode = v.PostalCode);
+    (N'5943', N'Strynø');
 
 INSERT INTO dbo.PostalCode (PostalCode, City)
-SELECT v.PostalCode, v.City
-FROM (VALUES
+VALUES
     (N'5953', N'Tranekær'),
     (N'5960', N'Marstal'),
     (N'5965', N'Birkholm'),
@@ -1171,25 +1159,20 @@ FROM (VALUES
     (N'9970', N'Strandby'),
     (N'9981', N'Jerup'),
     (N'9982', N'Ålbæk'),
-    (N'9990', N'Skagen')
-) AS v(PostalCode, City)
-WHERE NOT EXISTS (SELECT 1 FROM dbo.PostalCode AS p WHERE p.PostalCode = v.PostalCode);
+    (N'9990', N'Skagen');
 GO
 
 -- Kunde: navn (paakraevet), adresse og postnummer
-IF OBJECT_ID(N'dbo.Customer', N'U') IS NULL
-    CREATE TABLE dbo.Customer (
+CREATE TABLE dbo.Customer (
         CustomerId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Customer PRIMARY KEY,
         Name       NVARCHAR(100) NOT NULL,
         Address    NVARCHAR(100) NULL,
-        PostalCode CHAR(4)       NULL CONSTRAINT FK_Customer_PostalCode REFERENCES dbo.PostalCode(PostalCode),
-        CONSTRAINT CK_Customer_Name CHECK (LEN(LTRIM(RTRIM(Name))) > 0)
+        PostalCode NVARCHAR(4)  NULL CONSTRAINT FK_Customer_PostalCode REFERENCES dbo.PostalCode(PostalCode)
     );
 GO
 
 -- Kontaktperson: navn (paakraevet), telefon og e-mail
-IF OBJECT_ID(N'dbo.ContactPerson', N'U') IS NULL
-    CREATE TABLE dbo.ContactPerson (
+CREATE TABLE dbo.ContactPerson (
         ContactPersonId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ContactPerson PRIMARY KEY,
         CustomerId      INT NOT NULL CONSTRAINT FK_ContactPerson_Customer REFERENCES dbo.Customer(CustomerId),
         Name            NVARCHAR(100) NOT NULL,
@@ -1199,8 +1182,7 @@ IF OBJECT_ID(N'dbo.ContactPerson', N'U') IS NULL
 GO
 
 -- Opgave: hoerer til én kunde
-IF OBJECT_ID(N'dbo.Assignment', N'U') IS NULL
-    CREATE TABLE dbo.Assignment (
+CREATE TABLE dbo.Assignment (
         AssignmentId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Assignment PRIMARY KEY,
         CustomerId   INT NOT NULL CONSTRAINT FK_Assignment_Customer REFERENCES dbo.Customer(CustomerId),
         Title        NVARCHAR(120)  NOT NULL,
@@ -1210,8 +1192,7 @@ IF OBJECT_ID(N'dbo.Assignment', N'U') IS NULL
 GO
 
 -- Aftale: præcis én pr. opgave (UNIQUE paa AssignmentId goer forholdet 1-1)
-IF OBJECT_ID(N'dbo.Agreement', N'U') IS NULL
-    CREATE TABLE dbo.Agreement (
+CREATE TABLE dbo.Agreement (
         AgreementId           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Agreement PRIMARY KEY,
         AssignmentId          INT NOT NULL
             CONSTRAINT FK_Agreement_Assignment REFERENCES dbo.Assignment(AssignmentId)
@@ -1233,15 +1214,13 @@ IF OBJECT_ID(N'dbo.Agreement', N'U') IS NULL
 GO
 
 -- Opgavenote: hoerer til præcis én opgave
-IF OBJECT_ID(N'dbo.AssignmentNote', N'U') IS NULL
-    CREATE TABLE dbo.AssignmentNote (
+CREATE TABLE dbo.AssignmentNote (
         NoteId       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_AssignmentNote PRIMARY KEY,
         AssignmentId INT NOT NULL
             CONSTRAINT FK_AssignmentNote_Assignment REFERENCES dbo.Assignment(AssignmentId),
         NoteDate     DATE NOT NULL
-            CONSTRAINT DF_AssignmentNote_NoteDate DEFAULT (CAST(GETDATE() AS DATE)),
-        NoteText     NVARCHAR(MAX) NOT NULL,
-        CONSTRAINT CK_AssignmentNote_Text CHECK (LEN(LTRIM(RTRIM(NoteText))) > 0)
+            CONSTRAINT DF_AssignmentNote_NoteDate DEFAULT SYSDATETIME(),
+        NoteText     NVARCHAR(MAX) NOT NULL
     );
 GO
 
@@ -1249,7 +1228,7 @@ GO
 -- PROCEDURER: KUNDE
 -- ------------------------------------------------------------
 
-CREATE OR ALTER PROCEDURE app.usp_Customer_Create
+CREATE PROCEDURE app.usp_Customer_Create
     @Name       NVARCHAR(100),
     @Address    NVARCHAR(100) = NULL,
     @PostalCode NVARCHAR(10)  = NULL,
@@ -1260,25 +1239,15 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    SET @PostalCode = NULLIF(LTRIM(RTRIM(@PostalCode)), N'');
-    SET @City       = NULLIF(LTRIM(RTRIM(@City)), N'');
-
-    DECLARE @ExistingCity NVARCHAR(50);
-
     BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@Name)), N'') IS NULL
+        IF @Name IS NULL OR @Name = N''
             THROW 50001, N'Kundenavn skal udfyldes.', 1;
-
-        IF @PostalCode IS NOT NULL AND @PostalCode NOT LIKE N'[0-9][0-9][0-9][0-9]'
-            THROW 50006, N'Postnummer skal være 4 cifre.', 1;
 
         BEGIN TRANSACTION;
 
         IF @PostalCode IS NOT NULL
         BEGIN
-            SELECT @ExistingCity = City FROM dbo.PostalCode WHERE PostalCode = @PostalCode;
-
-            IF @ExistingCity IS NULL
+            IF NOT EXISTS (SELECT 1 FROM dbo.PostalCode WHERE PostalCode = @PostalCode)
             BEGIN
                 -- Nyt postnummer kraever, at byen er angivet (UC-A1, extension 3c)
                 IF @City IS NULL
@@ -1286,19 +1255,16 @@ BEGIN
 
                 INSERT INTO dbo.PostalCode (PostalCode, City) VALUES (@PostalCode, @City);
             END
-            ELSE IF @City IS NOT NULL AND @City <> @ExistingCity
-            BEGIN
+            ELSE IF @City IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM dbo.PostalCode WHERE PostalCode = @PostalCode AND City = @City)
                 -- Postnummeret findes allerede med en anden by
-                DECLARE @CityMessage NVARCHAR(200) = CONCAT(N'Postnummer ', @PostalCode,
-                    N' hører til ', @ExistingCity, N'. Ret byen, eller lad den stå tom.');
-                THROW 50010, @CityMessage, 1;
-            END;
+                THROW 50010, N'Postnummeret hører til en anden by. Ret byen, eller lad den stå tom.', 1;
         END;
 
         INSERT INTO dbo.Customer (Name, Address, PostalCode)
-        VALUES (LTRIM(RTRIM(@Name)), NULLIF(LTRIM(RTRIM(@Address)), N''), @PostalCode);
+        VALUES (@Name, @Address, @PostalCode);
 
-        SET @CustomerId = CONVERT(INT, SCOPE_IDENTITY());
+        SET @CustomerId = SCOPE_IDENTITY();
 
         COMMIT TRANSACTION;
     END TRY
@@ -1309,7 +1275,7 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER PROCEDURE app.usp_Customer_Update
+CREATE PROCEDURE app.usp_Customer_Update
     @CustomerId INT,
     @Name       NVARCHAR(100),
     @Address    NVARCHAR(100) = NULL,
@@ -1320,25 +1286,15 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    SET @PostalCode = NULLIF(LTRIM(RTRIM(@PostalCode)), N'');
-    SET @City       = NULLIF(LTRIM(RTRIM(@City)), N'');
-
-    DECLARE @ExistingCity NVARCHAR(50);
-
     BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@Name)), N'') IS NULL
+        IF @Name IS NULL OR @Name = N''
             THROW 50001, N'Kundenavn skal udfyldes.', 1;
-
-        IF @PostalCode IS NOT NULL AND @PostalCode NOT LIKE N'[0-9][0-9][0-9][0-9]'
-            THROW 50006, N'Postnummer skal være 4 cifre.', 1;
 
         BEGIN TRANSACTION;
 
         IF @PostalCode IS NOT NULL
         BEGIN
-            SELECT @ExistingCity = City FROM dbo.PostalCode WHERE PostalCode = @PostalCode;
-
-            IF @ExistingCity IS NULL
+            IF NOT EXISTS (SELECT 1 FROM dbo.PostalCode WHERE PostalCode = @PostalCode)
             BEGIN
                 -- Nyt postnummer kraever, at byen er angivet (UC-A1, extension 3c)
                 IF @City IS NULL
@@ -1346,18 +1302,15 @@ BEGIN
 
                 INSERT INTO dbo.PostalCode (PostalCode, City) VALUES (@PostalCode, @City);
             END
-            ELSE IF @City IS NOT NULL AND @City <> @ExistingCity
-            BEGIN
+            ELSE IF @City IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM dbo.PostalCode WHERE PostalCode = @PostalCode AND City = @City)
                 -- Postnummeret findes allerede med en anden by
-                DECLARE @CityMessage NVARCHAR(200) = CONCAT(N'Postnummer ', @PostalCode,
-                    N' hører til ', @ExistingCity, N'. Ret byen, eller lad den stå tom.');
-                THROW 50010, @CityMessage, 1;
-            END;
+                THROW 50010, N'Postnummeret hører til en anden by. Ret byen, eller lad den stå tom.', 1;
         END;
 
         UPDATE dbo.Customer
-        SET Name       = LTRIM(RTRIM(@Name)),
-            Address    = NULLIF(LTRIM(RTRIM(@Address)), N''),
+        SET Name       = @Name,
+            Address    = @Address,
             PostalCode = @PostalCode
         WHERE CustomerId = @CustomerId;
 
@@ -1373,7 +1326,7 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER PROCEDURE app.usp_Customer_GetAll
+CREATE PROCEDURE app.usp_Customer_GetAll
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1385,8 +1338,8 @@ END;
 GO
 
 -- Opslag: hvilken by hoerer til et postnummer (bruges til at udfylde byen automatisk)
-CREATE OR ALTER PROCEDURE app.usp_PostalCode_GetCity
-    @PostalCode CHAR(4)
+CREATE PROCEDURE app.usp_PostalCode_GetCity
+    @PostalCode NVARCHAR(4)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1400,7 +1353,7 @@ GO
 -- PROCEDURER: KONTAKTPERSON
 -- ------------------------------------------------------------
 
-CREATE OR ALTER PROCEDURE app.usp_ContactPerson_GetByCustomer
+CREATE PROCEDURE app.usp_ContactPerson_GetByCustomer
     @CustomerId INT
 AS
 BEGIN
@@ -1412,7 +1365,7 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER PROCEDURE app.usp_ContactPerson_Create
+CREATE PROCEDURE app.usp_ContactPerson_Create
     @CustomerId      INT,
     @Name            NVARCHAR(100),
     @Phone           NVARCHAR(20)  = NULL,
@@ -1423,22 +1376,22 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    IF NULLIF(LTRIM(RTRIM(@Name)), N'') IS NULL
+    IF (@Name IS NULL OR @Name = N'')
         THROW 50003, N'Kontaktpersonens navn skal udfyldes.', 1;
 
     INSERT INTO dbo.ContactPerson (CustomerId, Name, Phone, Email)
     VALUES (
         @CustomerId,
-        LTRIM(RTRIM(@Name)),
-        NULLIF(LTRIM(RTRIM(@Phone)), N''),
-        NULLIF(LTRIM(RTRIM(@Email)), N'')
+        @Name,
+        @Phone,
+        @Email
     );
 
-    SET @ContactPersonId = CONVERT(INT, SCOPE_IDENTITY());
+    SET @ContactPersonId = SCOPE_IDENTITY();
 END;
 GO
 
-CREATE OR ALTER PROCEDURE app.usp_ContactPerson_Update
+CREATE PROCEDURE app.usp_ContactPerson_Update
     @ContactPersonId INT,
     @CustomerId      INT,
     @Name            NVARCHAR(100),
@@ -1449,13 +1402,13 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    IF NULLIF(LTRIM(RTRIM(@Name)), N'') IS NULL
+    IF (@Name IS NULL OR @Name = N'')
         THROW 50003, N'Kontaktpersonens navn skal udfyldes.', 1;
 
     UPDATE dbo.ContactPerson
-    SET Name  = LTRIM(RTRIM(@Name)),
-        Phone = NULLIF(LTRIM(RTRIM(@Phone)), N''),
-        Email = NULLIF(LTRIM(RTRIM(@Email)), N'')
+    SET Name  = @Name,
+        Phone = @Phone,
+        Email = @Email
     WHERE ContactPersonId = @ContactPersonId
       AND CustomerId      = @CustomerId;
 
@@ -1471,7 +1424,7 @@ GO
 -- ------------------------------------------------------------
 
 -- Sletter en kunde uden opgaver (og kundens kontaktpersoner)
-CREATE OR ALTER PROCEDURE app.usp_Customer_Delete
+CREATE PROCEDURE app.usp_Customer_Delete
     @CustomerId INT
 AS
 BEGIN
@@ -1501,7 +1454,7 @@ END;
 GO
 
 -- Sletter en kontaktperson
-CREATE OR ALTER PROCEDURE app.usp_ContactPerson_Delete
+CREATE PROCEDURE app.usp_ContactPerson_Delete
     @ContactPersonId INT,
     @CustomerId      INT
 AS
@@ -1519,7 +1472,7 @@ END;
 GO
 
 -- Sletter en opgave, hvis aftalen ikke er startet (aftale og noter slettes med)
-CREATE OR ALTER PROCEDURE app.usp_Assignment_Delete
+CREATE PROCEDURE app.usp_Assignment_Delete
     @AssignmentId INT
 AS
 BEGIN
@@ -1535,7 +1488,7 @@ BEGIN
         -- Er aftalen startet (eller findes der registreret tid), bærer den prisen for tid. Så kan opgaven ikke slettes
         IF EXISTS (SELECT 1 FROM dbo.Agreement
                    WHERE AssignmentId = @AssignmentId
-                     AND ValidFrom <= CAST(GETDATE() AS DATE))
+                     AND ValidFrom <= SYSDATETIME())
            OR EXISTS (SELECT 1 FROM dbo.TimeRegistration WHERE AssignmentId = @AssignmentId)
             THROW 50021, N'Opgavens aftale er startet, og opgaven kan ikke slettes.', 1;
 
@@ -1559,7 +1512,7 @@ GO
 -- ------------------------------------------------------------
 
 -- Opgaver for én kunde, med aftalens datoer og priser (til kundesiden)
-CREATE OR ALTER PROCEDURE app.usp_Assignment_GetByCustomer
+CREATE PROCEDURE app.usp_Assignment_GetByCustomer
     @CustomerId INT
 AS
 BEGIN
@@ -1576,7 +1529,7 @@ END;
 GO
 
 -- Alle opgaver med aftale paa tvaers af kunder (til siden Kontrakter)
-CREATE OR ALTER PROCEDURE app.usp_Assignment_GetAll
+CREATE PROCEDURE app.usp_Assignment_GetAll
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1591,7 +1544,7 @@ END;
 GO
 
 -- Opretter opgave OG aftale i én transaktion
-CREATE OR ALTER PROCEDURE app.usp_Assignment_Create
+CREATE PROCEDURE app.usp_Assignment_Create
     @CustomerId            INT,
     @Title                 NVARCHAR(120),
     @Description           NVARCHAR(1000) = NULL,
@@ -1609,22 +1562,22 @@ BEGIN
     SET XACT_ABORT ON;
 
     BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@Title)), N'') IS NULL
+        IF (@Title IS NULL OR @Title = N'')
             THROW 50004, N'Opgavens titel skal udfyldes.', 1;
 
         BEGIN TRANSACTION;
 
         INSERT INTO dbo.Assignment (CustomerId, Title, Description)
-        VALUES (@CustomerId, LTRIM(RTRIM(@Title)), NULLIF(LTRIM(RTRIM(@Description)), N''));
+        VALUES (@CustomerId, @Title, @Description);
 
-        SET @AssignmentId = CONVERT(INT, SCOPE_IDENTITY());
+        SET @AssignmentId = SCOPE_IDENTITY();
 
         INSERT INTO dbo.Agreement (AssignmentId, ValidFrom, ValidTo, HourlyRate,
                                    TransportBillable, TransportHourlyRate,
                                    ReportingFrequency, AgreementDocumentPath)
         VALUES (@AssignmentId, @ValidFrom, @ValidTo, @HourlyRate,
                 @TransportBillable, @TransportHourlyRate,
-                @ReportingFrequency, NULLIF(LTRIM(RTRIM(@AgreementDocumentPath)), N''));
+                @ReportingFrequency, @AgreementDocumentPath);
 
         COMMIT TRANSACTION;
     END TRY
@@ -1639,10 +1592,7 @@ GO
 -- Foer startdatoen kan alt paa aftalen rettes. Fra startdatoen kan kun slutdato og filsti rettes.
 -- Naar tidsregistrering findes (Epic B), laases aftalen ogsaa ved den foerste registrerede time,
 -- og slutdatoen skal vaere mindst datoen for den seneste registrerede time.
-DROP PROCEDURE IF EXISTS app.usp_Assignment_Update;
-GO
-
-CREATE OR ALTER PROCEDURE app.usp_Agreement_Update
+CREATE PROCEDURE app.usp_Agreement_Update
     @AssignmentId          INT,
     @ValidFrom             DATE,
     @ValidTo               DATE = NULL,
@@ -1656,33 +1606,23 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @CurrentValidFrom         DATE,
-            @CurrentHourlyRate        DECIMAL(18,2),
-            @CurrentTransportBillable BIT,
-            @CurrentTransportRate     DECIMAL(18,2),
-            @CurrentFrequency         NVARCHAR(20);
-
-    SELECT @CurrentValidFrom         = ValidFrom,
-           @CurrentHourlyRate        = HourlyRate,
-           @CurrentTransportBillable = TransportBillable,
-           @CurrentTransportRate     = TransportHourlyRate,
-           @CurrentFrequency         = ReportingFrequency
-    FROM dbo.Agreement
-    WHERE AssignmentId = @AssignmentId;
-
-    IF @@ROWCOUNT = 0
+    IF NOT EXISTS (SELECT 1 FROM dbo.Agreement WHERE AssignmentId = @AssignmentId)
         THROW 50008, N'Aftalen findes ikke.', 1;
 
     IF @ValidTo IS NOT NULL AND @ValidTo < @ValidFrom
         THROW 50011, N'Slutdato må ikke ligge før startdato.', 1;
 
     -- Er aftalen startet, maa startdato, pris, transport og frekvens ikke aendres
-    IF CAST(GETDATE() AS DATE) >= @CurrentValidFrom
-       AND (   @ValidFrom         <> @CurrentValidFrom
-            OR @HourlyRate        <> @CurrentHourlyRate
-            OR @TransportBillable <> @CurrentTransportBillable
-            OR ISNULL(@TransportHourlyRate, -1) <> ISNULL(@CurrentTransportRate, -1)
-            OR @ReportingFrequency <> @CurrentFrequency)
+    IF EXISTS (SELECT 1 FROM dbo.Agreement
+               WHERE AssignmentId = @AssignmentId
+                 AND ValidFrom <= SYSDATETIME()
+                 AND (   ValidFrom          <> @ValidFrom
+                      OR HourlyRate         <> @HourlyRate
+                      OR TransportBillable  <> @TransportBillable
+                      OR ReportingFrequency <> @ReportingFrequency
+                      OR (TransportHourlyRate IS NULL     AND @TransportHourlyRate IS NOT NULL)
+                      OR (TransportHourlyRate IS NOT NULL AND @TransportHourlyRate IS NULL)
+                      OR TransportHourlyRate <> @TransportHourlyRate))
         THROW 50012, N'Aftalen er startet. Startdato, pris, transport og rapportering kan ikke længere ændres.', 1;
 
     UPDATE dbo.Agreement
@@ -1692,7 +1632,7 @@ BEGIN
         TransportBillable     = @TransportBillable,
         TransportHourlyRate   = @TransportHourlyRate,
         ReportingFrequency    = @ReportingFrequency,
-        AgreementDocumentPath = NULLIF(LTRIM(RTRIM(@AgreementDocumentPath)), N'')
+        AgreementDocumentPath = @AgreementDocumentPath
     WHERE AssignmentId = @AssignmentId;
 END;
 GO
@@ -1702,7 +1642,7 @@ GO
 -- ------------------------------------------------------------
 
 -- Dato saettes automatisk til dags dato
-CREATE OR ALTER PROCEDURE app.usp_AssignmentNote_Create
+CREATE PROCEDURE app.usp_AssignmentNote_Create
     @AssignmentId INT,
     @NoteText     NVARCHAR(MAX),
     @NoteId       INT OUTPUT
@@ -1712,7 +1652,7 @@ BEGIN
     SET XACT_ABORT ON;
 
     BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@NoteText)), N'') IS NULL
+        IF (@NoteText IS NULL OR @NoteText = N'')
             THROW 50009, N'Notens tekst skal udfyldes.', 1;
 
         IF NOT EXISTS (SELECT 1 FROM dbo.Assignment WHERE AssignmentId = @AssignmentId)
@@ -1721,9 +1661,9 @@ BEGIN
         BEGIN TRANSACTION;
 
         INSERT INTO dbo.AssignmentNote (AssignmentId, NoteText)
-        VALUES (@AssignmentId, LTRIM(RTRIM(@NoteText)));
+        VALUES (@AssignmentId, @NoteText);
 
-        SET @NoteId = CONVERT(INT, SCOPE_IDENTITY());
+        SET @NoteId = SCOPE_IDENTITY();
 
         COMMIT TRANSACTION;
     END TRY
@@ -1734,7 +1674,7 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER PROCEDURE app.usp_AssignmentNote_GetByAssignment
+CREATE PROCEDURE app.usp_AssignmentNote_GetByAssignment
     @AssignmentId INT
 AS
 BEGIN
@@ -1747,25 +1687,13 @@ END;
 GO
 
 -- ------------------------------------------------------------
--- RYD OP: procedurer, der ikke bruges laengere
+-- RETTIGHEDER
 -- ------------------------------------------------------------
-DROP PROCEDURE IF EXISTS app.usp_Customer_GetById;
-GO
-DROP PROCEDURE IF EXISTS app.usp_Project_Create;
-GO
-DROP PROCEDURE IF EXISTS app.usp_Project_GetByCustomer;
-GO
-
--- ------------------------------------------------------------
--- RETTIGHEDER (kun hvis login findes, ellers springes det over)
--- ------------------------------------------------------------
-IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'login_doscrm_app')
-BEGIN
-    IF USER_ID(N'login_doscrm_app') IS NULL
-        CREATE USER login_doscrm_app FOR LOGIN login_doscrm_app;
-    GRANT EXECUTE ON SCHEMA::app TO login_doscrm_app;
-END;
-GO
+-- Appen bruger Windows-login (Trusted_Connection), saa dette er ikke noedvendigt.
+-- Fjern kommentartegnene, hvis I senere vil bruge et SQL-login (loginet skal findes foerst).
+-- CREATE USER login_doscrm_app FOR LOGIN login_doscrm_app;
+-- GRANT EXECUTE ON SCHEMA::app TO login_doscrm_app;
+-- GO
 
 -- ============================================================
 -- EPIC B: Kalender og Tidsregistrering
@@ -1773,7 +1701,6 @@ GO
 
 /* CalendarEvent: Kalenderbegivenhed på én opgave (UC-B1, UC-B4 og UC-B5).
    Sluttid skal ligge efter starttid. */
-IF OBJECT_ID(N'DBO.CalendarEvent', N'U') IS NULL
 CREATE TABLE dbo.CalendarEvent (
 CalendarEventId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CalendarEvent PRIMARY KEY,
 AssignmentId INT NOT NULL
@@ -1788,7 +1715,6 @@ GO
 
 /* TimeRegistration: Tidsregistrering på én opgave (UC-B2, UC-B3 og UC-B6),
 CalendarEventId er tom, når tiden er registreret uden kalenderbegivenhed. */
-IF OBJECT_ID(N'dbo.TimeRegistration',N'U') IS NULL
 CREATE TABLE dbo.TimeRegistration (
 TimeRegistrationId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_TimeRegistration PRIMARY KEY,
 AssignmentId INT NOT NULL 
@@ -1797,7 +1723,7 @@ CalendarEventId INT NULL
 CONSTRAINT FK_TimeRegistration_CalendarEvent REFERENCES dbo.CalendarEvent(CalendarEventId),
 RegistrationDate DATE NOT NULL,
 ServiceType NVARCHAR(20) NOT NULL,
-DurationHours Decimal(5,2) NOT NULL,
+DurationHours DECIMAL(18,2) NOT NULL,
 Description NVARCHAR(500) NULL,
 CONSTRAINT CK_TimeRegistration_ServiceType CHECK (ServiceType IN (N'Consulting', N'Transport')),
 CONSTRAINT CK_TimeRegistration_Duration CHECK (DurationHours > 0)
@@ -1819,7 +1745,7 @@ GO
 
 /* Opretter en kalenderbegivenhed (UC-B1) og sender det nye id tilbage.
    Datoen skal ligge inden for opgavens aftaleperiode. */
-CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_Create
+CREATE PROCEDURE app.usp_CalendarEvent_Create
     @AssignmentId    INT,
     @EventDate       DATE,
     @StartTime       TIME(0),
@@ -1851,7 +1777,7 @@ END;
 GO
 
 /* Henter kalenderbegivenheder i en periode med kunde, opgave og antal registreringer (UC-B4). */
-CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_GetByPeriod
+CREATE PROCEDURE app.usp_CalendarEvent_GetByPeriod
     @FromDate DATE,
     @ToDate   DATE
 AS
@@ -1866,19 +1792,21 @@ BEGIN
            ce.StartTime,
            ce.EndTime,
            ce.Description,
-           (SELECT COUNT(*) FROM dbo.TimeRegistration tr
-             WHERE tr.CalendarEventId = ce.CalendarEventId) AS RegistrationCount
+           COUNT(tr.TimeRegistrationId) AS RegistrationCount
     FROM dbo.CalendarEvent ce
     JOIN dbo.Assignment a ON a.AssignmentId = ce.AssignmentId
     JOIN dbo.Customer   c ON c.CustomerId   = a.CustomerId
-    WHERE ce.EventDate BETWEEN @FromDate AND @ToDate
+    LEFT JOIN dbo.TimeRegistration tr ON tr.CalendarEventId = ce.CalendarEventId
+    WHERE ce.EventDate >= @FromDate AND ce.EventDate <= @ToDate
+    GROUP BY ce.CalendarEventId, ce.AssignmentId, c.Name, a.Title,
+             ce.EventDate, ce.StartTime, ce.EndTime, ce.Description
     ORDER BY ce.EventDate, ce.StartTime;
 END;
 GO
 
 /* Henter én kalenderbegivenhed med samme kolonner som oversigten (UC-B2 og UC-B5).
    Findes den ikke, er resultatet tomt. */
-CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_GetById
+CREATE PROCEDURE app.usp_CalendarEvent_GetById
     @CalendarEventId INT
 AS
 BEGIN
@@ -1892,18 +1820,20 @@ BEGIN
            ce.StartTime,
            ce.EndTime,
            ce.Description,
-           (SELECT COUNT(*) FROM dbo.TimeRegistration tr
-             WHERE tr.CalendarEventId = ce.CalendarEventId) AS RegistrationCount
+           COUNT(tr.TimeRegistrationId) AS RegistrationCount
     FROM dbo.CalendarEvent ce
     JOIN dbo.Assignment a ON a.AssignmentId = ce.AssignmentId
     JOIN dbo.Customer   c ON c.CustomerId   = a.CustomerId
-    WHERE ce.CalendarEventId = @CalendarEventId;
+    LEFT JOIN dbo.TimeRegistration tr ON tr.CalendarEventId = ce.CalendarEventId
+    WHERE ce.CalendarEventId = @CalendarEventId
+    GROUP BY ce.CalendarEventId, ce.AssignmentId, c.Name, a.Title,
+             ce.EventDate, ce.StartTime, ce.EndTime, ce.Description;
 END;
 GO
 
 /* Retter dato, tid og notat paa en kalenderbegivenhed (UC-B5).
    Begivenheden kan altid rettes. Opgaven kan ikke skiftes. */
-CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_Update
+CREATE PROCEDURE app.usp_CalendarEvent_Update
     @CalendarEventId INT,
     @EventDate       DATE,
     @StartTime       TIME(0),
@@ -1914,22 +1844,17 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @AssignmentId INT;
-
-    SELECT @AssignmentId = AssignmentId
-    FROM dbo.CalendarEvent
-    WHERE CalendarEventId = @CalendarEventId;
-
-    IF @AssignmentId IS NULL
+    IF NOT EXISTS (SELECT 1 FROM dbo.CalendarEvent WHERE CalendarEventId = @CalendarEventId)
         THROW 50014, N'Kalenderbegivenheden blev ikke fundet.', 1;
 
     IF @EndTime <= @StartTime
         THROW 50013, N'Sluttid skal ligge efter starttid.', 1;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Agreement
-                   WHERE AssignmentId = @AssignmentId
-                     AND @EventDate >= ValidFrom
-                     AND (ValidTo IS NULL OR @EventDate <= ValidTo))
+    IF NOT EXISTS (SELECT 1 FROM dbo.CalendarEvent ce
+                   JOIN dbo.Agreement ag ON ag.AssignmentId = ce.AssignmentId
+                   WHERE ce.CalendarEventId = @CalendarEventId
+                     AND @EventDate >= ag.ValidFrom
+                     AND (ag.ValidTo IS NULL OR @EventDate <= ag.ValidTo))
         THROW 50015, N'Datoen ligger uden for opgavens aftaleperiode.', 1;
 
     UPDATE dbo.CalendarEvent
@@ -1943,7 +1868,7 @@ GO
 
 /* Sletter en kalenderbegivenhed (UC-B5).
    Begivenhedens tidsregistreringer slettes med i samme transaktion. */
-CREATE OR ALTER PROCEDURE app.usp_CalendarEvent_Delete
+CREATE PROCEDURE app.usp_CalendarEvent_Delete
     @CalendarEventId INT
 AS
 BEGIN
@@ -1975,12 +1900,12 @@ GO
 /* Opretter en tidsregistrering (UC-B2 og UC-B3) og sender det nye id tilbage.
    @CalendarEventId er tom ved UC-B3.
    Datoen skal ligge inden for aftaleperioden og maa ikke ligge i fremtiden. */
-CREATE OR ALTER PROCEDURE app.usp_TimeRegistration_Create
+CREATE PROCEDURE app.usp_TimeRegistration_Create
     @AssignmentId       INT,
     @CalendarEventId    INT = NULL,
     @RegistrationDate   DATE,
     @ServiceType        NVARCHAR(20),
-    @DurationHours      DECIMAL(5,2),
+    @DurationHours      DECIMAL(18,2),
     @Description        NVARCHAR(500) = NULL,
     @TimeRegistrationId INT OUTPUT
 AS
@@ -1994,7 +1919,7 @@ BEGIN
     IF @DurationHours <= 0 OR @DurationHours > 24
         THROW 50017, N'Varigheden skal være over 0 og højst 24 timer.', 1;
 
-    IF @RegistrationDate > CAST(GETDATE() AS DATE)
+    IF @RegistrationDate > SYSDATETIME()
         THROW 50016, N'Datoen må ikke ligge i fremtiden.', 1;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Agreement
@@ -2026,7 +1951,7 @@ END;
 GO
 
 /* Henter tidsregistreringerne paa en opgave, nyeste foerst (UC-B6). */
-CREATE OR ALTER PROCEDURE app.usp_TimeRegistration_GetByAssignment
+CREATE PROCEDURE app.usp_TimeRegistration_GetByAssignment
     @AssignmentId INT
 AS
 BEGIN
@@ -2040,48 +1965,41 @@ BEGIN
 END;
 GO
 
-/* Retter en tidsregistrering (UC-B6): dato, ydelsestype, varighed og beskrivelse.
+/* Retter en tidsregistrering (UC-B7): dato, ydelsestype, varighed og beskrivelse.
    Samme regler som ved oprettelse. Opgave og kobling til begivenhed aendres ikke. */
-CREATE OR ALTER PROCEDURE app.usp_TimeRegistration_Update
+CREATE PROCEDURE app.usp_TimeRegistration_Update
     @TimeRegistrationId INT,
     @RegistrationDate   DATE,
     @ServiceType        NVARCHAR(20),
-    @DurationHours      DECIMAL(5,2),
+    @DurationHours      DECIMAL(18,2),
     @Description        NVARCHAR(500) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @AssignmentId    INT;
-    DECLARE @CalendarEventId INT;
-
-    SELECT @AssignmentId    = AssignmentId,
-           @CalendarEventId = CalendarEventId
-    FROM dbo.TimeRegistration
-    WHERE TimeRegistrationId = @TimeRegistrationId;
-
-    IF @AssignmentId IS NULL
+    IF NOT EXISTS (SELECT 1 FROM dbo.TimeRegistration WHERE TimeRegistrationId = @TimeRegistrationId)
         THROW 50019, N'Tidsregistreringen blev ikke fundet.', 1;
 
     IF @DurationHours <= 0 OR @DurationHours > 24
         THROW 50017, N'Varigheden skal være over 0 og højst 24 timer.', 1;
 
-    IF @RegistrationDate > CAST(GETDATE() AS DATE)
+    IF @RegistrationDate > SYSDATETIME()
         THROW 50016, N'Datoen må ikke ligge i fremtiden.', 1;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Agreement
-                   WHERE AssignmentId = @AssignmentId
-                     AND @RegistrationDate >= ValidFrom
-                     AND (ValidTo IS NULL OR @RegistrationDate <= ValidTo))
+    IF NOT EXISTS (SELECT 1 FROM dbo.TimeRegistration tr
+                   JOIN dbo.Agreement ag ON ag.AssignmentId = tr.AssignmentId
+                   WHERE tr.TimeRegistrationId = @TimeRegistrationId
+                     AND @RegistrationDate >= ag.ValidFrom
+                     AND (ag.ValidTo IS NULL OR @RegistrationDate <= ag.ValidTo))
         THROW 50015, N'Datoen ligger uden for opgavens aftaleperiode.', 1;
 
     -- En begivenhed kan kun have én registrering pr. ydelsestype
-    IF @CalendarEventId IS NOT NULL
-       AND EXISTS (SELECT 1 FROM dbo.TimeRegistration
-                   WHERE CalendarEventId    = @CalendarEventId
-                     AND ServiceType        = @ServiceType
-                     AND TimeRegistrationId <> @TimeRegistrationId)
+    IF EXISTS (SELECT 1 FROM dbo.TimeRegistration mine
+               JOIN dbo.TimeRegistration other ON other.CalendarEventId = mine.CalendarEventId
+               WHERE mine.TimeRegistrationId  = @TimeRegistrationId
+                 AND other.ServiceType        = @ServiceType
+                 AND other.TimeRegistrationId <> @TimeRegistrationId)
         THROW 50018, N'Tiden er allerede registreret ud fra kalenderbegivenheden.', 1;
 
     UPDATE dbo.TimeRegistration
@@ -2093,8 +2011,8 @@ BEGIN
 END;
 GO
 
-/* Sletter en tidsregistrering (UC-B6). */
-CREATE OR ALTER PROCEDURE app.usp_TimeRegistration_Delete
+/* Sletter en tidsregistrering (UC-B8). */
+CREATE PROCEDURE app.usp_TimeRegistration_Delete
     @TimeRegistrationId INT
 AS
 BEGIN
