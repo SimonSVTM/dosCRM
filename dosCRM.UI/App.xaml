@@ -5,6 +5,7 @@
              xmlns:view="clr-namespace:dosCRM.UI.Views"
              StartupUri="Views/MainWindow.xaml">
     <Application.Resources>
+        <!--Epic A-->
         <DataTemplate DataType="{x:Type viewmodel:CustomerListViewModel}">
             <view:CustomerListView/>
         </DataTemplate>
@@ -20,5 +21,26 @@
         <DataTemplate DataType="{x:Type viewmodel:ContractListViewModel}">
             <view:ContractListView/>
         </DataTemplate>
+        
+        <!--Epic B-->
+        <DataTemplate DataType="{x:Type viewmodel:CalendarViewModel}">
+            <view:CalendarView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:EventDetailsViewModel}">
+            <view:EventDetailsView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:EventFormViewModel}">
+            <view:EventFormView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:RegisterTimeViewModel}">
+            <view:RegisterTimeView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:TimeRegistrationListViewModel}">
+            <view:TimeRegistrationListView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:EditTimeRegistrationViewModel}">
+            <view:EditTimeRegistrationView/>
+        </DataTemplate>
+
     </Application.Resources>
 </Application>
