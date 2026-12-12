@@ -20,5 +20,8 @@
         <DataTemplate DataType="{x:Type viewmodel:ContractListViewModel}">
             <view:ContractListView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:TimeRegistrationListViewModel}">
+            <view:TimeRegistrationListView/>
+        </DataTemplate>
     </Application.Resources>
 </Application>
