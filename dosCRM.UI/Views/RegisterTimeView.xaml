@@ -1,0 +1,149 @@
+﻿<UserControl x:Class="dosCRM.UI.Views.RegisterTimeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="720" d:DesignWidth="960">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+
+            <!-- Overskrift: skifter mellem UC-B2 og UC-B3 -->
+            <StackPanel Margin="0,0,0,20">
+                <TextBlock Text="{Binding PageTitle}" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
+                <TextBlock Text="Skriv tiden i timer og minutter. Systemet runder op til nærmeste påbegyndte kvarter."
+                           Foreground="#6B7280" FontSize="13" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <!-- Fejlbesked -->
+            <Border Visibility="{Binding HasErrorMessage, Converter={StaticResource BoolToVis}}"
+                    Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
+                    CornerRadius="8" Padding="14,10" Margin="0,0,0,12">
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="#B91C1C"
+                           FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </Border>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Venstre: formularen -->
+                <Border Grid.Column="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1"
+                        CornerRadius="12" Padding="20">
+                    <StackPanel>
+
+                        <!-- UC-B2: kunde og opgave fra begivenheden (kan ikke ændres) -->
+                        <StackPanel Visibility="{Binding IsFromEvent, Converter={StaticResource BoolToVis}}"
+                                    Margin="0,0,0,12">
+                            <TextBlock Text="Kunde" FontSize="12" Foreground="#6B7280"/>
+                            <TextBlock Text="{Binding CustomerDisplay}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="#111827" Margin="0,2,0,8"/>
+                            <TextBlock Text="Opgave" FontSize="12" Foreground="#6B7280"/>
+                            <TextBlock Text="{Binding AssignmentDisplay}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="#111827" Margin="0,2,0,8"/>
+                            <TextBlock Text="{Binding PlannedText}" FontSize="12" Foreground="#1B4332"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <!-- UC-B3: kunde og opgave vælges -->
+                        <StackPanel Visibility="{Binding IsWithoutEvent, Converter={StaticResource BoolToVis}}"
+                                    Margin="0,0,0,12">
+                            <TextBlock Text="Kunde" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
+                            <ComboBox Height="34" Margin="0,0,0,10"
+                                      ItemsSource="{Binding Customers}"
+                                      SelectedItem="{Binding SelectedCustomer}"
+                                      DisplayMemberPath="Name"/>
+                            <TextBlock Text="Opgave" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
+                            <ComboBox Height="34"
+                                      ItemsSource="{Binding Assignments}"
+                                      SelectedItem="{Binding SelectedAssignment}"
+                                      DisplayMemberPath="Title"/>
+                        </StackPanel>
+
+                        <!-- Aftalens periode -->
+                        <TextBlock Text="{Binding PeriodHint}" FontSize="12" Foreground="#6B7280" Margin="0,0,0,12"/>
+
+                        <!-- Dato -->
+                        <TextBlock Text="Dato" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
+                        <DatePicker Width="160" Height="34" HorizontalAlignment="Left" Margin="0,0,0,16"
+                                    SelectedDate="{Binding WorkDate}"/>
+
+                        <!-- Konsulenttid -->
+                        <TextBlock Text="Konsulenttid" FontSize="13" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBox Width="60" Height="34" Padding="8,6" VerticalContentAlignment="Center"
+                                     Text="{Binding ConsultingHoursText, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="timer" VerticalAlignment="Center" Margin="6,0,16,0" Foreground="#6B7280"/>
+                            <TextBox Width="60" Height="34" Padding="8,6" VerticalContentAlignment="Center"
+                                     Text="{Binding ConsultingMinutesText, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="minutter" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="#6B7280"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding ConsultingResultText}" FontSize="12" Foreground="#1B4332" Margin="0,0,0,16"/>
+
+                        <!-- Transporttid -->
+                        <TextBlock Text="Transporttid" FontSize="13" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBox Width="60" Height="34" Padding="8,6" VerticalContentAlignment="Center"
+                                     Text="{Binding TransportHoursText, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="timer" VerticalAlignment="Center" Margin="6,0,16,0" Foreground="#6B7280"/>
+                            <TextBox Width="60" Height="34" Padding="8,6" VerticalContentAlignment="Center"
+                                     Text="{Binding TransportMinutesText, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="minutter" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="#6B7280"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding TransportResultText}" FontSize="12" Foreground="#1B4332" Margin="0,0,0,16"/>
+
+                        <!-- Beskrivelse -->
+                        <TextBlock Text="Beskrivelse (valgfri, højst 500 tegn)" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
+                        <TextBox Height="70" Padding="8,6" TextWrapping="Wrap" AcceptsReturn="True"
+                                 MaxLength="500" VerticalScrollBarVisibility="Auto" Margin="0,0,0,20"
+                                 Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+
+                        <!-- Knapper -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Annuller" Command="{Binding CancelCommand}"
+                                    Height="36" Padding="14,0" Margin="0,0,8,0"
+                                    Background="#F1F5EC" Foreground="#111827"
+                                    BorderBrush="#D1D5DB" BorderThickness="1" FontWeight="SemiBold"/>
+                            <Button Content="Gem" Command="{Binding SaveCommand}"
+                                    Height="36" Padding="18,0"
+                                    Background="#1B4332" Foreground="White"
+                                    BorderThickness="0" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Højre: oversigt over det, der bliver gemt -->
+                <Border Grid.Column="2" Background="#F1F5EC" BorderBrush="#E5E7EB" BorderThickness="1"
+                        CornerRadius="12" Padding="20" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Registreringsoversigt" FontSize="15" FontWeight="Bold"
+                                   Foreground="#111827" Margin="0,0,0,12"/>
+                        <TextBlock Text="{Binding SummaryCustomerText}" FontSize="12" Foreground="#374151" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SummaryAssignmentText}" FontSize="12" Foreground="#374151"
+                                   TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <TextBlock FontSize="12" Foreground="#374151">
+                            <Run Text="Konsulenttid: "/>
+                            <Run Text="{Binding SummaryConsultingText, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock FontSize="12" Foreground="#374151" Margin="0,2,0,8">
+                            <Run Text="Transporttid: "/>
+                            <Run Text="{Binding SummaryTransportText, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="#1B4332">
+                            <Run Text="Samlet: "/>
+                            <Run Text="{Binding SummaryTotalText, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
