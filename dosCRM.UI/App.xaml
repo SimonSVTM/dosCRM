@@ -5,6 +5,7 @@
              xmlns:view="clr-namespace:dosCRM.UI.Views"
              StartupUri="Views/MainWindow.xaml">
     <Application.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <!--Epic A-->
         <DataTemplate DataType="{x:Type viewmodel:CustomerListViewModel}">
             <view:CustomerListView/>

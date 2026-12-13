@@ -15,7 +15,7 @@ namespace dosCRM.UI.Views
     /// <summary>
     /// Interaction logic for EventFormView.xaml
     /// </summary>
-    public partial class EventFormView : Window
+    public partial class EventFormView : UserControl
     {
         public EventFormView()
         {
