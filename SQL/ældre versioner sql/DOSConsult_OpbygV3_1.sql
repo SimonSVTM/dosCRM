@@ -1,5 +1,5 @@
 ﻿-- ============================================================
--- DOSConsult - samlet opbygning af databasen (Epic A og Epic B)
+-- DOSConsult - samlet opbygning af databasen (Epic A, Epic B og Epic C)
 -- Pensumversion: kun SQL fra undervisningen (DDL, DML, DQL, procedurer,
 -- transaktioner, GRANT). Procedurenavne, parametre, kolonner og fejlnumre
 -- er de samme som i DOSConsult_Opbyg.sql, saa C#-koden er uaendret.
@@ -1730,6 +1730,36 @@ CONSTRAINT CK_TimeRegistration_Duration CHECK (DurationHours > 0)
 );
 GO
 
+-- EPIC C (tabeller): staar her, fordi usp_TimeRegistration_GetByAssignment bruger InvoiceId
+/* Invoice: Fakturagrundlag paa én opgave og en periode (UC-C2 og UC-C3).
+   Priserne er kopieret fra aftalen, naar fakturagrundlaget oprettes.
+   Et fakturagrundlag kan ikke rettes eller slettes (der er ingen update- eller delete-procedure). */
+CREATE TABLE dbo.Invoice (
+    InvoiceId           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Invoice PRIMARY KEY,
+    AssignmentId        INT NOT NULL
+        CONSTRAINT FK_Invoice_Assignment REFERENCES dbo.Assignment(AssignmentId),
+    CreatedDate         DATE          NOT NULL,
+    PeriodFrom          DATE          NOT NULL,
+    PeriodTo            DATE          NOT NULL,
+    ConsultingHours     DECIMAL(18,2) NOT NULL,
+    TransportHours      DECIMAL(18,2) NOT NULL,
+    HourlyRate          DECIMAL(18,2) NOT NULL,
+    TransportHourlyRate DECIMAL(18,2) NULL,
+    Amount              DECIMAL(18,2) NOT NULL,
+    CONSTRAINT CK_Invoice_Period          CHECK (PeriodTo >= PeriodFrom),
+    CONSTRAINT CK_Invoice_ConsultingHours CHECK (ConsultingHours >= 0),
+    CONSTRAINT CK_Invoice_TransportHours  CHECK (TransportHours >= 0),
+    CONSTRAINT CK_Invoice_Amount          CHECK (Amount >= 0)
+);
+GO
+
+/* Registreringen peger paa sit fakturagrundlag. Tom betyder ikke faktureret. */
+ALTER TABLE dbo.TimeRegistration
+    ADD InvoiceId INT NULL
+        CONSTRAINT FK_TimeRegistration_Invoice REFERENCES dbo.Invoice(InvoiceId);
+GO
+
+
 -- -----------------------------------------------------------
 -- PROCEDURER: KALENDERBEGIVENHED
 -- -----------------------------------------------------------
@@ -1957,7 +1987,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT TimeRegistrationId, AssignmentId, CalendarEventId,
+    SELECT TimeRegistrationId, AssignmentId, CalendarEventId, InvoiceId,
            RegistrationDate, ServiceType, DurationHours, Description
     FROM dbo.TimeRegistration
     WHERE AssignmentId = @AssignmentId
@@ -2024,6 +2054,319 @@ BEGIN
 
     IF @@ROWCOUNT = 0
         THROW 50019, N'Tidsregistreringen blev ikke fundet.', 1;
+END;
+GO
+
+-- ============================================================
+-- EPIC C: Fakturering, timerrapport og overblik
+-- ============================================================
+
+/* View til timerrapporten (UC-C1): kunde, opgave og registreringer samlet. */
+CREATE VIEW dbo.vw_TimeReport
+AS
+SELECT c.Name  AS CustomerName,
+       a.AssignmentId,
+       a.Title AS AssignmentTitle,
+       tr.TimeRegistrationId,
+       tr.RegistrationDate,
+       tr.ServiceType,
+       tr.DurationHours,
+       tr.Description,
+       tr.InvoiceId
+FROM dbo.TimeRegistration tr
+JOIN dbo.Assignment a ON a.AssignmentId = tr.AssignmentId
+JOIN dbo.Customer   c ON c.CustomerId   = a.CustomerId;
+GO
+
+-- Fejlnumre for Epic C:
+--   50022 opgaven blev ikke fundet, eller den har ingen aftale
+--   50023 til-datoen ligger foer fra-datoen
+--   50024 der er ingen ufakturerede registreringer i perioden
+--   50025 en registrering er aendret eller faktureret, siden oversigten blev vist
+
+/* Henter timerrapporten for en opgave og en periode (UC-C1), sorteret efter dato.
+   Rapporten viser ogsaa registreringer, der allerede er faktureret. */
+CREATE PROCEDURE app.usp_TimeReport_Get
+    @AssignmentId INT,
+    @FromDate     DATE,
+    @ToDate       DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT CustomerName, AssignmentId, AssignmentTitle, TimeRegistrationId,
+           RegistrationDate, ServiceType, DurationHours, Description, InvoiceId
+    FROM dbo.vw_TimeReport
+    WHERE AssignmentId      = @AssignmentId
+      AND RegistrationDate >= @FromDate
+      AND RegistrationDate <= @ToDate
+    ORDER BY RegistrationDate, TimeRegistrationId;
+END;
+GO
+
+/* Henter registreringerne i perioden, der ikke er faktureret (UC-C2). */
+CREATE PROCEDURE app.usp_TimeRegistration_GetUninvoiced
+    @AssignmentId INT,
+    @FromDate     DATE,
+    @ToDate       DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT TimeRegistrationId, AssignmentId, CalendarEventId, InvoiceId,
+           RegistrationDate, ServiceType, DurationHours, Description
+    FROM dbo.TimeRegistration
+    WHERE AssignmentId      = @AssignmentId
+      AND InvoiceId         IS NULL
+      AND RegistrationDate >= @FromDate
+      AND RegistrationDate <= @ToDate
+    ORDER BY RegistrationDate, TimeRegistrationId;
+END;
+GO
+
+/* Tæller registreringerne i perioden, der allerede er faktureret (UC-C2, alternativt forloeb 3b). */
+CREATE PROCEDURE app.usp_TimeRegistration_CountInvoiced
+    @AssignmentId INT,
+    @FromDate     DATE,
+    @ToDate       DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*)
+    FROM dbo.TimeRegistration
+    WHERE AssignmentId      = @AssignmentId
+      AND InvoiceId         IS NOT NULL
+      AND RegistrationDate >= @FromDate
+      AND RegistrationDate <= @ToDate;
+END;
+GO
+
+/* Opretter et fakturagrundlag (UC-C2) og sender det nye id tilbage.
+   Alt sker i én transaktion: fakturagrundlaget oprettes, registreringerne i perioden uden
+   fakturagrundlag markeres, og tallene regnes ud og gemmes.
+
+   Samtidighed: UPDATE laaser de berørte registreringer, indtil COMMIT. Hvis en anden konsulent
+   har faktureret eller aendret dem, siden oversigten blev vist, er antal eller timer ikke de
+   samme som dem, konsulenten saa (@Expected...), og transaktionen rulles tilbage (fejl 50025).
+   Saa kan en registrering ikke faktureres to gange. */
+CREATE PROCEDURE app.usp_Invoice_Create
+    @AssignmentId            INT,
+    @PeriodFrom              DATE,
+    @PeriodTo                DATE,
+    @ExpectedCount           INT,
+    @ExpectedConsultingHours DECIMAL(18,2),
+    @ExpectedTransportHours  DECIMAL(18,2),
+    @InvoiceId               INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @HourlyRate        DECIMAL(18,2);
+    DECLARE @TransportBillable BIT;
+    DECLARE @TransportRate     DECIMAL(18,2);
+    DECLARE @Count             INT;
+    DECLARE @ConsultingHours   DECIMAL(18,2);
+    DECLARE @TransportHours    DECIMAL(18,2);
+    DECLARE @Amount            DECIMAL(18,2);
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        SELECT @HourlyRate        = HourlyRate,
+               @TransportBillable = TransportBillable,
+               @TransportRate     = TransportHourlyRate
+        FROM dbo.Agreement
+        WHERE AssignmentId = @AssignmentId;
+
+        IF @HourlyRate IS NULL
+            THROW 50022, N'Opgaven blev ikke fundet eller har ingen aftale.', 1;
+
+        IF @PeriodTo < @PeriodFrom
+            THROW 50023, N'Til-datoen må ikke ligge før fra-datoen.', 1;
+
+        -- Fakturagrundlaget oprettes med nul i tallene. De sættes, naar registreringerne er markeret
+        INSERT INTO dbo.Invoice
+            (AssignmentId, CreatedDate, PeriodFrom, PeriodTo,
+             ConsultingHours, TransportHours, HourlyRate, TransportHourlyRate, Amount)
+        VALUES
+            (@AssignmentId, CAST(SYSDATETIME() AS DATE), @PeriodFrom, @PeriodTo,
+             0, 0, @HourlyRate, @TransportRate, 0);
+
+        SET @InvoiceId = SCOPE_IDENTITY();
+
+        -- Markér registreringerne. En registrering, der allerede er faktureret, tages ikke med
+        UPDATE dbo.TimeRegistration
+        SET InvoiceId = @InvoiceId
+        WHERE AssignmentId      = @AssignmentId
+          AND InvoiceId         IS NULL
+          AND RegistrationDate >= @PeriodFrom
+          AND RegistrationDate <= @PeriodTo;
+
+        SELECT @Count           = COUNT(*),
+               @ConsultingHours = ISNULL(SUM(CASE WHEN ServiceType = N'Consulting' THEN DurationHours END), 0),
+               @TransportHours  = ISNULL(SUM(CASE WHEN ServiceType = N'Transport'  THEN DurationHours END), 0)
+        FROM dbo.TimeRegistration
+        WHERE InvoiceId = @InvoiceId;
+
+        IF @Count = 0
+            THROW 50024, N'Der er ingen registreringer at fakturere.', 1;
+
+        IF @Count <> @ExpectedCount
+           OR @ConsultingHours <> @ExpectedConsultingHours
+           OR @TransportHours  <> @ExpectedTransportHours
+            THROW 50025, N'Registreringerne er ændret. Hent oversigten igen.', 1;
+
+        -- Beloebet: timer x timepris. Transporten tages kun med, hvis den er fakturerbar
+        SET @Amount = @ConsultingHours * @HourlyRate;
+        IF @TransportBillable = 1
+            SET @Amount = @Amount + @TransportHours * ISNULL(@TransportRate, 0);
+
+        UPDATE dbo.Invoice
+        SET ConsultingHours = @ConsultingHours,
+            TransportHours  = @TransportHours,
+            Amount          = @Amount
+        WHERE InvoiceId = @InvoiceId;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        SET @InvoiceId = NULL;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* Henter alle fakturagrundlag, nyeste foerst (UC-C3). */
+CREATE PROCEDURE app.usp_Invoice_GetAll
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT i.InvoiceId, i.AssignmentId, c.Name AS CustomerName, a.Title AS AssignmentTitle,
+           i.CreatedDate, i.PeriodFrom, i.PeriodTo,
+           i.ConsultingHours, i.TransportHours, i.HourlyRate, i.TransportHourlyRate, i.Amount
+    FROM dbo.Invoice i
+    JOIN dbo.Assignment a ON a.AssignmentId = i.AssignmentId
+    JOIN dbo.Customer   c ON c.CustomerId   = a.CustomerId
+    ORDER BY i.CreatedDate DESC, i.InvoiceId DESC;
+END;
+GO
+
+/* Henter registreringerne i ét fakturagrundlag (UC-C3). */
+CREATE PROCEDURE app.usp_TimeRegistration_GetByInvoice
+    @InvoiceId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT TimeRegistrationId, AssignmentId, CalendarEventId, InvoiceId,
+           RegistrationDate, ServiceType, DurationHours, Description
+    FROM dbo.TimeRegistration
+    WHERE InvoiceId = @InvoiceId
+    ORDER BY RegistrationDate, TimeRegistrationId;
+END;
+GO
+
+-- ------------------------------------------------------------
+-- OVERBLIK (UC-C4): én læseprocedure pr. gruppe. Ingen af dem aendrer data.
+-- ------------------------------------------------------------
+
+/* Gruppe 1: afholdte begivenheder de seneste 30 dage uden registreret tid. */
+CREATE PROCEDURE app.usp_Overview_EventsWithoutTime
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT ce.CalendarEventId, ce.AssignmentId, c.Name AS CustomerName, a.Title AS AssignmentTitle,
+           ce.EventDate, ce.StartTime, ce.EndTime
+    FROM dbo.CalendarEvent ce
+    JOIN dbo.Assignment a ON a.AssignmentId = ce.AssignmentId
+    JOIN dbo.Customer   c ON c.CustomerId   = a.CustomerId
+    WHERE ce.EventDate >= DATEADD(DAY, -30, CAST(SYSDATETIME() AS DATE))
+      AND (ce.EventDate < CAST(SYSDATETIME() AS DATE)
+           OR (ce.EventDate = CAST(SYSDATETIME() AS DATE)
+               AND ce.EndTime <= CAST(SYSDATETIME() AS TIME(0))))
+      AND NOT EXISTS (SELECT 1 FROM dbo.TimeRegistration tr
+                      WHERE tr.CalendarEventId = ce.CalendarEventId)
+    ORDER BY ce.EventDate DESC, ce.StartTime DESC;
+END;
+GO
+
+/* Gruppe 2a: aftaler, der udloeber inden for @Days dage. */
+CREATE PROCEDURE app.usp_Overview_ExpiringAgreements
+    @Days INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT g.AgreementId, a.AssignmentId, c.Name AS CustomerName, a.Title AS AssignmentTitle, g.ValidTo
+    FROM dbo.Agreement g
+    JOIN dbo.Assignment a ON a.AssignmentId = g.AssignmentId
+    JOIN dbo.Customer   c ON c.CustomerId   = a.CustomerId
+    WHERE g.ValidTo >= CAST(SYSDATETIME() AS DATE)
+      AND g.ValidTo <= DATEADD(DAY, @Days, CAST(SYSDATETIME() AS DATE))
+    ORDER BY g.ValidTo;
+END;
+GO
+
+/* Gruppe 2b: opgaver uden aftale. Opgave og aftale oprettes sammen (usp_Assignment_Create),
+   saa gruppen er normalt tom. Den er med, fordi use casen kraever den. */
+CREATE PROCEDURE app.usp_Overview_AssignmentsWithoutAgreement
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT a.AssignmentId, c.Name AS CustomerName, a.Title AS AssignmentTitle
+    FROM dbo.Assignment a
+    JOIN dbo.Customer c ON c.CustomerId = a.CustomerId
+    LEFT JOIN dbo.Agreement g ON g.AssignmentId = a.AssignmentId
+    WHERE g.AgreementId IS NULL
+    ORDER BY c.Name, a.Title;
+END;
+GO
+
+/* Gruppe 3: ufakturerede timer og transporttimer pr. opgave. */
+CREATE PROCEDURE app.usp_Overview_UninvoicedHours
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT a.AssignmentId, c.Name AS CustomerName, a.Title AS AssignmentTitle,
+           SUM(CASE WHEN tr.ServiceType = N'Consulting' THEN tr.DurationHours ELSE 0 END) AS ConsultingHours,
+           SUM(CASE WHEN tr.ServiceType = N'Transport'  THEN tr.DurationHours ELSE 0 END) AS TransportHours
+    FROM dbo.TimeRegistration tr
+    JOIN dbo.Assignment a ON a.AssignmentId = tr.AssignmentId
+    JOIN dbo.Customer   c ON c.CustomerId   = a.CustomerId
+    WHERE tr.InvoiceId IS NULL
+    GROUP BY a.AssignmentId, c.Name, a.Title
+    ORDER BY c.Name, a.Title;
+END;
+GO
+
+/* Gruppe 4 (GDPR, opbevaringsbegraensning): kunder, hvor den sidste aftale sluttede for mere end
+   @Years aar siden, og som stadig har kontaktpersoner. Kunden har ingen aabne aftaler.
+   @Years er fristen. Den staar som én konstant i C#. Kontaktpersonerne slettes med usp_ContactPerson_Delete.
+   Kunden, opgaverne og registreringerne beholdes (regnskabsmateriale). */
+CREATE PROCEDURE app.usp_Overview_PersonalData
+    @Years INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT c.CustomerId, c.Name AS CustomerName,
+           MAX(g.ValidTo) AS LastAgreementEnd,
+           (SELECT COUNT(*) FROM dbo.ContactPerson cp WHERE cp.CustomerId = c.CustomerId) AS ContactPersonCount
+    FROM dbo.Customer c
+    JOIN dbo.Assignment a ON a.CustomerId   = c.CustomerId
+    JOIN dbo.Agreement  g ON g.AssignmentId = a.AssignmentId
+    WHERE EXISTS (SELECT 1 FROM dbo.ContactPerson cp WHERE cp.CustomerId = c.CustomerId)
+    GROUP BY c.CustomerId, c.Name
+    HAVING COUNT(CASE WHEN g.ValidTo IS NULL THEN 1 END) = 0
+       AND MAX(g.ValidTo) < DATEADD(YEAR, -@Years, CAST(SYSDATETIME() AS DATE))
+    ORDER BY MAX(g.ValidTo);
 END;
 GO
 
