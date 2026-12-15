@@ -1,0 +1,171 @@
+﻿<UserControl x:Class="dosCRM.UI.Views.TimeRegistrationListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="720" d:DesignWidth="960">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+
+            <!-- Overskrift og knap (UC-B6 trin 1) -->
+            <DockPanel Margin="0,0,0,20">
+                <Button DockPanel.Dock="Right"
+                        Content="+ Ny tidsregistrering"
+                        Command="{Binding NewRegistrationCommand}"
+                        Height="36" Padding="14,0"
+                        Background="#1B4332" Foreground="White"
+                        BorderThickness="0" FontWeight="SemiBold"
+                        VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Text="Tidsregistrering" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
+                    <TextBlock Text="Al registreret tid. Filtrér på opgave og periode, eller ret og slet en registrering."
+                               Foreground="#6B7280" FontSize="13" Margin="0,4,0,0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Besked: grøn ved bekræftelse, rød ved fejl -->
+            <Border Visibility="{Binding HasStatusMessage, Converter={StaticResource BoolToVis}}"
+                    BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,12">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="#F1F5EC"/>
+                        <Setter Property="BorderBrush" Value="#E5E7EB"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsStatusError}" Value="True">
+                                <Setter Property="Background" Value="#FEF2F2"/>
+                                <Setter Property="BorderBrush" Value="#FECACA"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="#1B4332"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsStatusError}" Value="True">
+                                    <Setter Property="Foreground" Value="#B91C1C"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+
+            <Border Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="12" Padding="20">
+                <StackPanel>
+
+                    <!-- Filter (UC-B6 trin 5 og 6) -->
+                    <WrapPanel Margin="0,0,0,16">
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Opgave" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
+                            <ComboBox Width="280" Height="34"
+                                      ItemsSource="{Binding Assignments}"
+                                      SelectedItem="{Binding SelectedAssignment}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock>
+                                            <Run Text="{Binding CustomerName, Mode=OneWay}"/>
+                                            <Run Text=" · "/>
+                                            <Run Text="{Binding Title, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Fra dato" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
+                            <DatePicker Width="140" Height="34" SelectedDate="{Binding FromDate}"/>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Til dato" FontSize="12" Foreground="#6B7280" Margin="0,0,0,4"/>
+                            <DatePicker Width="140" Height="34" SelectedDate="{Binding ToDate}"/>
+                        </StackPanel>
+
+                        <Button Content="Ryd filter"
+                                Command="{Binding ClearFilterCommand}"
+                                Height="34" Padding="14,0" VerticalAlignment="Bottom"
+                                Background="#F1F5EC" Foreground="#111827"
+                                BorderBrush="#D1D5DB" BorderThickness="1" FontWeight="SemiBold"/>
+                    </WrapPanel>
+
+                    <!-- Opsummering, fx "3 registreringer · 5,50 timer" (UC-B6 trin 4) -->
+                    <TextBlock Text="{Binding SummaryText}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="#1B4332" Margin="0,0,0,12"/>
+
+                    <!-- Tom liste (UC-B6 2a og 5a) -->
+                    <Border Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"
+                            Background="#F1F5EC" BorderBrush="#E5E7EB" BorderThickness="1"
+                            CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                        <TextBlock Text="{Binding EmptyText}" Foreground="#1B4332"
+                                   FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </Border>
+
+                    <!-- Listen (UC-B6 trin 2 og 3) -->
+                    <ItemsControl ItemsSource="{Binding Registrations}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8"
+                                        Padding="16" Margin="0,0,0,10" Background="#FFFFFF">
+                                    <DockPanel>
+                                        <!-- Slet (UC-B8) -->
+                                        <Button DockPanel.Dock="Right"
+                                                Content="Slet"
+                                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Height="32" Padding="14,0"
+                                                Background="#FEF2F2" Foreground="#B91C1C"
+                                                BorderBrush="#FECACA" BorderThickness="1"
+                                                FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <!-- Ret (UC-B7) -->
+                                        <Button DockPanel.Dock="Right"
+                                                Content="Ret"
+                                                Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Height="32" Padding="14,0" Margin="0,0,8,0"
+                                                Background="#F1F5EC" Foreground="#111827"
+                                                BorderBrush="#D1D5DB" BorderThickness="1"
+                                                FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <!-- Ydelsestype som et lille mærke -->
+                                        <Border DockPanel.Dock="Right" Background="#F1F5EC" CornerRadius="6"
+                                                Padding="8,3" Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding ServiceTypeText}" FontSize="11"
+                                                       FontWeight="SemiBold" Foreground="#1B4332"/>
+                                        </Border>
+
+                                        <StackPanel>
+                                            <TextBlock FontSize="15" FontWeight="Bold" Foreground="#111827">
+                                                <Run Text="{Binding DateText, Mode=OneWay}"/>
+                                                <Run Text=" · "/>
+                                                <Run Text="{Binding DurationText, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock FontSize="12" Foreground="#374151" Margin="0,2,0,0">
+                                                <Run Text="{Binding CustomerName, Mode=OneWay}"/>
+                                                <Run Text=" · "/>
+                                                <Run Text="{Binding AssignmentTitle, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#6B7280"
+                                                       Margin="0,4,0,0" TextWrapping="Wrap"
+                                                       Visibility="{Binding HasDescription, Converter={StaticResource BoolToVis}}"/>
+                                            <TextBlock Text="{Binding LinkText}" FontSize="11" Foreground="#6B7280"
+                                                       FontStyle="Italic" Margin="0,4,0,0"
+                                                       Visibility="{Binding IsLinkedToEvent, Converter={StaticResource BoolToVis}}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

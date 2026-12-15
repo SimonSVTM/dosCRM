@@ -35,5 +35,14 @@
         </DataTemplate>
       
 
+        <DataTemplate DataType="{x:Type viewmodel:TimeRegistrationListViewModel}">
+            <view:TimeRegistrationListView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:RegisterTimeViewModel}">
+            <view:RegisterTimeView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:EditTimeRegistrationViewModel}">
+            <view:EditTimeRegistrationView/>
+        </DataTemplate>
     </Application.Resources>
 </Application>
