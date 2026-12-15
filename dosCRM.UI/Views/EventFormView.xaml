@@ -68,7 +68,7 @@
                     </Grid>
 
                     <!--Beskrivelse-->
-                    <TextBlock Text="Notat (Valgfrit)" FontWeight="SemiBold"/>
+                    <TextBlock Text="Beskrivelse (valgfri, højst 500 tegn)" FontWeight="SemiBold"/>
                     <TextBox Margin="0,5,0,15" Height="100" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
 
                     <!--knapper-->
