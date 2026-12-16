@@ -37,10 +37,11 @@ namespace dosCRM.Core.Repositories
                         TimeRegistrationId = reader.GetInt32(0),
                         AssignmentId = reader.GetInt32(1),
                         CalendarEventId = reader.IsDBNull(2) ? null : reader.GetInt32(2),
-                        WorkDate = DateOnly.FromDateTime(reader.GetDateTime(3)),
-                        ServiceType = Enum.Parse<ServiceType>(reader.GetString(4)),
-                        DurationHours = reader.GetDecimal(5),
-                        Description = reader.IsDBNull(6) ? null : reader.GetString(6)
+                        // Index 3 is InvoiceId in app.usp_TimeRegistration_GetByAssignment
+                        WorkDate = DateOnly.FromDateTime(reader.GetDateTime(4)),
+                        ServiceType = Enum.Parse<ServiceType>(reader.GetString(5)),
+                        DurationHours = reader.GetDecimal(6),
+                        Description = reader.IsDBNull(7) ? null : reader.GetString(7)
                     });
                 }
             }
