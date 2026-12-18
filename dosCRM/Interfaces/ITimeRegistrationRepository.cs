@@ -15,5 +15,14 @@ namespace dosCRM.Core.Interfaces
         void Update(TimeRegistration registration);
 
         void Delete(int timeRegistrationId);
+
+        // Epic C: registreringer på opgaven i perioden, som endnu ikke er faktureret (usp_TimeRegistration_GetUninvoiced)
+        List<TimeRegistration> GetUninvoiced(int assignmentId, DateOnly fromDate, DateOnly toDate);
+
+        // Epic C: registreringerne i et fakturagrundlag (usp_TimeRegistration_GetByInvoice)
+        List<TimeRegistration> GetByInvoice(int invoiceId);
+
+        // Epic C: antal registreringer i perioden, der allerede er faktureret (usp_TimeRegistration_CountInvoiced)
+        int CountInvoiced(int assignmentId, DateOnly fromDate, DateOnly toDate);
     }
 }
