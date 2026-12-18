@@ -17,6 +17,8 @@ namespace dosCRM.UI.ViewModels
         private readonly IAssignmentRepository _assignmentRepository;
         private readonly IInvoiceRepository _invoiceRepository;
 
+        private readonly Action<string?> _showInvoices;
+
 
         //-------------------------Opgaver-------------------------
         //Opgaver der kan vælges til fakturering
@@ -36,31 +38,41 @@ namespace dosCRM.UI.ViewModels
         }
 
         //-------------------------Faktureringsperiode-------------------------
-        private DateOnly _fromDate;
-        public DateOnly FromDate
+        private DateOnly _periodFrom;
+        public DateOnly PeriodFrom
         {
-            get => _fromDate;
+            get => _periodFrom;
             set
             {
-                if (SetField(ref _fromDate, value))
+                if (SetField(ref _periodFrom, value))
                     OnInputChanged();
             }
         }
 
-        private DateOnly _toDate;
-        public DateOnly ToDate
+        private DateOnly _periodTo;
+        public DateOnly PeriodTo
         {
-            get => _toDate;
+            get => _periodTo;
             set
             {
-                if (SetField(ref _toDate, value))
+                if (SetField(ref _periodTo, value))
                     OnInputChanged();
             }
         }
 
         //-------------------------Tidsregistreringer-------------------------
+        //Ufakturerede tidsregistreringer
         public ObservableCollection<TimeRegistration> Registrations { get; } = new();
 
+        //Opsummering af registreringer
+        private UninvoicedSummary _summary = new();
+        public UninvoicedSummary Summary
+        {
+            get => _summary;
+            set => SetField(ref _summary, value);
+        }
+
+        //Angiver om der er registreringer som kan faktureres
         public bool HasRegistrations => Registrations.Count > 0;
 
 
@@ -108,7 +120,7 @@ namespace dosCRM.UI.ViewModels
         public decimal TotalAmount => ConsultingAmount + TransportAmount;
 
 
-        //-------------------------Beskeder-------------------------
+        //-------------------------Besked-------------------------
         private string _message = string.Empty;
         public string Message
         {
@@ -125,29 +137,33 @@ namespace dosCRM.UI.ViewModels
         }
 
         //-------------------------Kommandoer-------------------------
-        public RelayCommand ShowCommand { get; }
+        public RelayCommand ShowRegistrationsCommand { get; }
         public RelayCommand CreateCommand { get; }
+        public RelayCommand CancelCommand { get; }
 
 
         //-------------------------Konstruktør-------------------------
         public CreateInvoiceViewModel(
             ITimeRegistrationRepository timeRegistrationRepository,
             IAssignmentRepository assignmentRepository,
-            IInvoiceRepository invoiceRepository)
+            IInvoiceRepository invoiceRepository,
+            Action<string?> showInvoices)
         {
             _timeRegistrationRepository = timeRegistrationRepository;
             _assignmentRepository = assignmentRepository;
             _invoiceRepository = invoiceRepository;
+            _showInvoices = showInvoices;
 
-            //Standard faktureringsperiode er fra første dag i indeværende måned til dags dato
+            //Standard faktureringsperiode er den seneste måned
             var today = DateOnly.FromDateTime(DateTime.Today);
 
-            _fromDate = new DateOnly(today.Year, today.Month, 1);
-            _toDate = today;
+            _periodFrom = InvoicePeriod.DefaultFrom(today);
+            _periodTo = InvoicePeriod.DefaultTo(today);
 
 
-            ShowCommand = new RelayCommand(Show, CanShow);
+            ShowRegistrationsCommand = new RelayCommand(ShowRegistrations, CanShowRegistrations);
             CreateCommand = new RelayCommand(Create, CanCreate);
+            CancelCommand = new RelayCommand(Cancel);
         }
 
         //-------------------------Load-------------------------
@@ -163,7 +179,9 @@ namespace dosCRM.UI.ViewModels
                 var assignments = _assignmentRepository.GetOverview();
 
                 foreach (var assignment in assignments)
-                Assignments.Add(assignment);
+                {
+                    Assignments.Add(assignment);
+                }
             }
 
             catch (InvalidOperationException ex)
@@ -179,54 +197,61 @@ namespace dosCRM.UI.ViewModels
         }
 
         //-------------------------Metoder til visning af fakturagrundlag-------------------------
-        private bool CanShow()
+        private bool CanShowRegistrations()
         {
             return SelectedAssignment is not null
-                && FromDate <= ToDate;
+                && PeriodFrom <= PeriodTo;
         }
 
-        private void Show()
+        private void ShowRegistrations()
         {
-            if (!CanShow() || SelectedAssignment is null)
+            ClearRegistrations();
+            Message = string.Empty;
+
+            if (SelectedAssignment is null)
             {
                 Message = "Vælg en opgave og en gyldig periode";
                 return;
             }
-            
-            ClearRegistrations();
 
             try
             {
-                Message = string.Empty;
+                //Kontrollerer at perioden er gyldig
+                InvoicePeriod.EnsureValid(PeriodFrom, PeriodTo);
+
+                //henter registreringer der IKKE er faktureret
                 var registrations = _timeRegistrationRepository.GetUninvoiced(
                     SelectedAssignment.AssignmentId,
-                    FromDate,
-                    ToDate);
+                    PeriodFrom,
+                    PeriodTo);
 
+                //Tilføjer registreringerne til visningen
                 foreach (var registration in registrations)
                 {
                     Registrations.Add(registration);
                 }
 
-                HourlyRate = SelectedAssignment.HourlyRate;
-
-                TransportHourlyRate = SelectedAssignment.TransportBillable
-                    ? SelectedAssignment.TransportHourlyRate
-                    : null;
-
-                CalculateTotals();
+                //Beregner samlet antal registreringer og timer
+                Summary = UninvoicedSummary.From(Registrations);
 
                 HasLoadedRegistrations = true;
 
                 OnPropertyChanged(nameof(HasRegistrations));
-
                 CreateCommand.RaiseCanExecuteChanged();
-                if (HasRegistrations)
-                    Message = "Fakturagrundlaget er klar til oprettelse";
-                else
-                    Message = "Der findes ingen ufakturerede tidsregistreringer for perioden";
-            }
 
+                if (HasRegistrations)
+                {
+                    Message = "Fakturagrundlaget er klar til oprettelse";
+                }
+                else
+                {
+                    Message = "Der findes ingen ufakturerede tidsregistreringer for perioden";
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                Message = ex.Message;
+            }
             catch (InvalidOperationException ex)
             {
                 Debug.WriteLine($"[LOG] {ex.Message}");
@@ -262,12 +287,7 @@ namespace dosCRM.UI.ViewModels
                 SelectedAssignment is not null
                 && HasLoadedRegistrations
                 && HasRegistrations
-                && FromDate <= ToDate
-                && HourlyRate >= 0
-                && (!SelectedAssignment.TransportBillable
-                || TransportHours == 0
-                || TransportHourlyRate.HasValue
-                && TransportHourlyRate >= 0);
+                && PeriodFrom <= PeriodTo;
         }
 
         private void Create()
@@ -282,17 +302,20 @@ namespace dosCRM.UI.ViewModels
             {
                 Message = string.Empty;
 
-                var summary = UninvoicedSummary.From(Registrations.ToList());
+                //Kontrollerer faktureringsperioden
+                InvoicePeriod.EnsureValid(PeriodFrom, PeriodTo);
 
+                //opretter fakturagrundlaget
                 int InvoiceId = _invoiceRepository.Create(
                     SelectedAssignment.AssignmentId,
-                    FromDate,
-                    ToDate,
-                    summary);
+                    PeriodFrom,
+                    PeriodTo,
+                    Summary);
 
+                //fjerner tidligere indlæste registreringer
                 ClearRegistrations();
 
-                Message = $"Fakturagrundlag nr. {InvoiceId} blev oprettet.";
+                _showInvoices($"Fakturagrundlag nr. {InvoiceId} blev oprettet.");
             }
 
             catch (ArgumentException ex)
@@ -302,11 +325,13 @@ namespace dosCRM.UI.ViewModels
             catch (InvalidOperationException ex)
             {
                 Debug.WriteLine($"[LOG] {ex.Message}");
+                ClearRegistrations();
                 Message = ex.Message;
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[LOG] Fejl ved oprettelse af fakturagrundlag: {ex.Message}");
+                ClearRegistrations();
                 Message = "Fakturagrundlaget kunne ikke oprettes";
             }
 
@@ -317,18 +342,10 @@ namespace dosCRM.UI.ViewModels
         private void ClearRegistrations()
         {
             Registrations.Clear();
+            Summary = new UninvoicedSummary();
             HasLoadedRegistrations = false;
 
-            ConsultingHours = 0;
-            TransportHours = 0;
-
-            HourlyRate = 0;
-            TransportHourlyRate = null;
-
             OnPropertyChanged(nameof(HasRegistrations));
-            OnPropertyChanged(nameof(ConsultingAmount));
-            OnPropertyChanged(nameof(TransportAmount));
-            OnPropertyChanged(nameof(TotalAmount));
 
             CreateCommand.RaiseCanExecuteChanged();
         }
@@ -337,8 +354,12 @@ namespace dosCRM.UI.ViewModels
         {
             Message = string.Empty;
             ClearRegistrations();
-            ShowCommand.RaiseCanExecuteChanged();
+            ShowRegistrationsCommand.RaiseCanExecuteChanged();
         }
 
+        private void Cancel()
+        {
+            _showInvoices(null);
+        }
     }
 }

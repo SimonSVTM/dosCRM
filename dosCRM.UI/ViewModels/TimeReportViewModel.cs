@@ -68,16 +68,16 @@ namespace dosCRM.UI.ViewModels
 
 
         //Samlet antal konsulenttimer for rapporten
-        private double _consultingHours;
-        public double ConsultingHours
+        private decimal _consultingHours;
+        public decimal ConsultingHours
         {
             get => _consultingHours;
             set => SetField(ref _consultingHours, value);
         }
 
         //Samlet antal transporttimer for rapporten
-        private double _transportHours;
-        public double TransportHours
+        private decimal _transportHours;
+        public decimal TransportHours
         {
             get => _transportHours;
             set => SetField(ref _transportHours, value);
@@ -182,16 +182,19 @@ namespace dosCRM.UI.ViewModels
                 ClearReport();
 
                 //Henter rapportlinjer fra repository
-                var lines = _timeReportRepository.GetReportLines(
+                var lines = _timeReportRepository.GetReport(
                     SelectedAssignment.AssignmentId,
-                    FromDate.Value,
-                    ToDate.Value);
+                    DateOnly.FromDateTime(FromDate.Value),
+                    DateOnly.FromDateTime(ToDate.Value));
 
                 //Tilføjer linjerne til samlingen, der vises i UI
                 foreach (var line in lines)
                 {
                     Lines.Add(line);
                 }
+
+                //Beregner de samlede timer for rapporten
+                CalculateTotals();
 
                 //Besked til brugergrænsefladen om status
                 OnPropertyChanged(nameof(HasLines));
@@ -265,10 +268,25 @@ namespace dosCRM.UI.ViewModels
 
 
         //-------------------------Hjælpemetoder-------------------------
+        //Beregner antallet af konsulent- og transporttimer
+        private void CalculateTotals()
+        {
+            ConsultingHours = Lines
+                .Where(line => line.ServiceType == "Consulting")
+                .Sum(line => line.DurationHours);
 
+            TransportHours = Lines
+                .Where(line => line.ServiceType == "Transport")
+                .Sum(line => line.DurationHours);
+        }
+
+        //Fjerner tidligere indlæste rapportlinjer og nulstiller timer
         private void ClearReport()
         {
             Lines.Clear();
+            ConsultingHours = 0;
+            TransportHours = 0;
+
             OnPropertyChanged(nameof(HasLines));
             SaveCommand.RaiseCanExecuteChanged();
         }
