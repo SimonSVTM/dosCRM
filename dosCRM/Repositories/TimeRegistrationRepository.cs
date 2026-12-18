@@ -140,6 +140,23 @@ namespace dosCRM.Core.Repositories
             }
         }
 
+
+        // Epic C: laves færdige sammen med de andre repositories
+        public List<TimeRegistration> GetUninvoiced(int assignmentId, DateOnly fromDate, DateOnly toDate)
+        {
+            throw new NotImplementedException();
+        }
+
+        public List<TimeRegistration> GetByInvoice(int invoiceId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public int CountInvoiced(int assignmentId, DateOnly fromDate, DateOnly toDate)
+        {
+            throw new NotImplementedException();
+        }
+
         // Varigheden gemmes som DECIMAL(5,2), så parameteren får samme præcision og antal decimaler
         private static void AddDuration(SqlCommand command, decimal durationHours)
         {
