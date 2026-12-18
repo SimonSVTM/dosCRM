@@ -23,8 +23,8 @@ namespace dosCRM.UI.ViewModels
         public ObservableCollection<AssignmentOverview> Assignments { get; } = new();
 
         // Den valgte opgave
-        private AssignmentOverview _selectedAssignment;
-        public AssignmentOverview SelectedAssignment
+        private AssignmentOverview? _selectedAssignment;
+        public AssignmentOverview? SelectedAssignment
         {
             get => _selectedAssignment;
             set
@@ -104,8 +104,8 @@ namespace dosCRM.UI.ViewModels
             _csWriter = csWriter;
 
             //Perioden sættes til den aktuelle måned som standard
-            var today = DateOnly.FromDateTime(DateTime.Today);
-            _fromDate = new DateOnly(today.Year, today.Month, 1);
+            var today = DateTime.Today;
+            _fromDate = new DateTime(today.Year, today.Month, 1);
             _toDate = today;
 
 
@@ -121,7 +121,7 @@ namespace dosCRM.UI.ViewModels
 
 
         //Henter tidsregistreringer for den valgte opgave og perioden
-        private void Load()
+        public void Load()
         {
             try
             {
@@ -270,13 +270,13 @@ namespace dosCRM.UI.ViewModels
         {
             Lines.Clear();
             OnPropertyChanged(nameof(HasLines));
-            SaveReportCommand.RaiseCanExecuteChanged();
+            SaveCommand.RaiseCanExecuteChanged();
         }
 
 
         private void OnInputChanged()
         {
-            StatusMessage = string.Empty;
+            Message = string.Empty;
             ClearReport();
             ShowCommand.RaiseCanExecuteChanged();
         }
