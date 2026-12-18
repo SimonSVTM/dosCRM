@@ -13,11 +13,18 @@ namespace dosCRM.Core.Models
         public int TimeRegistrationId { get; set; }
         public int AssignmentId { get; set; }
         public int? CalendarEventId { get; set; }
+        public int? InvoiceId { get; set; }
         public DateOnly WorkDate { get; set; }
         public ServiceType ServiceType { get; set; }
         public decimal DurationHours { get; set; }
         public string? Description { get; set; }
 
+
+        // Faktureret = registreringen indgår i et fakturagrundlag. Regnes ud og gemmes ikke.
+        public bool IsInvoiced
+        {
+            get { return InvoiceId != null; }
+        }
         public TimeRegistration() { }
 
         // Opretter en ny registrering. calendarEventId er tom, når tiden registreres uden kalenderbegivenhed.
