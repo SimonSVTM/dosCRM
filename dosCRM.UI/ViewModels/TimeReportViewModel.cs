@@ -12,7 +12,7 @@ using dosCRM.UI.Commands;
 
 namespace dosCRM.UI.ViewModels
 {
-    // Viser tidsreisteringer for en opgave. Bruges til at generere timerapporter.
+    // Viser tidsregistreringer for en opgave. Bruges til at generere timerrapporter.
     public class TimeReportViewModel : ViewModelBase
     {
         //-------------------------Repositories og services-------------------------
@@ -105,14 +105,11 @@ namespace dosCRM.UI.ViewModels
             _assignmentRepository = assignmentRepository;
             _csvWriter = csvWriter;
 
-            //Perioden sættes til den aktuelle måned som standard
-            var today = DateTime.Today;
-            _fromDate = new DateTime(today.Year, today.Month, 1);
-            _toDate = today;
-
-
             ShowCommand = new RelayCommand(Show, CanShow);
             SaveCommand = new RelayCommand(Save, CanSave);
+
+            //Kommandoerne skal findes, før perioden sættes, fordi en ændring af perioden opdaterer dem
+            SetDefaultPeriod();
 
             Message = string.Empty;
         }
@@ -127,9 +124,12 @@ namespace dosCRM.UI.ViewModels
         {
             try
             {
-                Message = string.Empty;
                 Assignments.Clear();
                 SelectedAssignment = null;
+
+                //Perioden nulstilles, hver gang siden åbnes
+                SetDefaultPeriod();
+                Message = string.Empty;
 
                 var assignments = _assignmentRepository.GetOverview();
                 foreach (var assignment in assignments)
@@ -139,11 +139,13 @@ namespace dosCRM.UI.ViewModels
             }
             catch (InvalidOperationException ex)
             {
-                Message = $"Fejl ved indlæsning af opgaver: {ex.Message}";
+                Debug.WriteLine($"[LOG] {ex.Message}");
+                Message = ex.Message;
             }
             catch (Exception ex)
             {
-                Message = $"Uventet fejl ved indlæsning af opgaver: {ex.Message}";
+                Debug.WriteLine($"[LOG] Fejl ved indlæsning af opgaver: {ex.Message}");
+                Message = "Opgaverne kunne ikke indlæses";
             }
         }
 
@@ -174,7 +176,7 @@ namespace dosCRM.UI.ViewModels
 
             if (FromDate > ToDate)
             {
-                Message = "Startdato skal være før slutdato";
+                Message = "Fra-datoen må ikke ligge efter til-datoen.";
                 return;
             }
 
@@ -204,12 +206,12 @@ namespace dosCRM.UI.ViewModels
 
                 if (HasLines)
                 {
-                    Message = $"Timerapporten er indlæst";
+                    Message = "Timerrapporten er indlæst";
                 }
 
                 else
                 {
-                    Message = $"Ingen tidsregistreringer for perioden";
+                    Message = "Ingen tidsregistreringer for perioden";
                 }
             }
 
@@ -220,8 +222,8 @@ namespace dosCRM.UI.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[LOG] Uventet fejl ved hentning af timerapport: {ex.Message}");
-                Message = "Timerapporten kunne ikke indlæses";
+                Debug.WriteLine($"[LOG] Uventet fejl ved hentning af timerrapport: {ex.Message}");
+                Message = "Timerrapporten kunne ikke indlæses";
             }
         }
 
@@ -253,7 +255,7 @@ namespace dosCRM.UI.ViewModels
                     SelectedAssignment.Title,
                     DateOnly.FromDateTime(FromDate!.Value),
                     DateOnly.FromDateTime(ToDate!.Value));
-                Message = "Timerapporten er gemt som CSV";
+                Message = "Timerrapporten er gemt som CSV";
             }
 
             catch (InvalidOperationException ex)
@@ -263,8 +265,8 @@ namespace dosCRM.UI.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[LOG] Uventet fejl ved gemning af timerapport: {ex.Message}");
-                Message = "Timerapporten kunne ikke gemmes";
+                Debug.WriteLine($"[LOG] Uventet fejl ved gemning af timerrapport: {ex.Message}");
+                Message = "Timerrapporten kunne ikke gemmes";
             }
         }
 
@@ -296,9 +298,20 @@ namespace dosCRM.UI.ViewModels
 
         private void OnInputChanged()
         {
-            Message = string.Empty;
+            Message = FromDate > ToDate
+                ? "Fra-datoen må ikke ligge efter til-datoen."
+                : string.Empty;
+
             ClearReport();
             ShowCommand.RaiseCanExecuteChanged();
+        }
+
+        //Perioden sættes til den aktuelle måned som standard
+        private void SetDefaultPeriod()
+        {
+            var today = DateTime.Today;
+            FromDate = new DateTime(today.Year, today.Month, 1);
+            ToDate = today;
         }
 
 

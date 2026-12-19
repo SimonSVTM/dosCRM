@@ -54,7 +54,7 @@ namespace dosCRM.UI.ViewModels
             if (invoice is null)
             {
                 Message = "Der er ikke valgt et fakturagrundlag.";
-                    return;
+                return;
             }
 
             try
@@ -84,7 +84,7 @@ namespace dosCRM.UI.ViewModels
             {
                 Debug.WriteLine($"[LOG] Fejl ved indlæsning af fakturagrundlag: {ex.Message}");
                 Registrations.Clear();
-                Message = "Fakturagrundlagene kunne ikke indlæses";
+                Message = "Registreringerne for fakturagrundlaget kunne ikke indlæses";
             }
         }
 

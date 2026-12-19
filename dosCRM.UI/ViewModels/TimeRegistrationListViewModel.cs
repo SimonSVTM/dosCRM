@@ -284,7 +284,10 @@ namespace dosCRM.UI.ViewModels
                 $"{row.CustomerName} · {row.AssignmentTitle}\n" +
                 $"{row.DateText} · {row.ServiceTypeText} · {row.DurationText}";
 
-            // RETTET: besked først, titel bagefter (som i de øvrige sider)
+            // En faktureret registrering indgår i et fakturagrundlag. Det skal brugeren vide, før den slettes.
+            if (row.Registration.IsInvoiced)
+                question += "\n\nDenne registrering er allerede faktureret. Sletningen sker efter fakturering. Er du sikker?";
+
             if (!_confirmDelete(question, "Bekræft sletning af tidsregistrering"))
                 return;
 

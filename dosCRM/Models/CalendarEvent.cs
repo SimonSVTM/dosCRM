@@ -95,7 +95,7 @@ namespace dosCRM.Core.Models
             var clean = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
 
             if (clean is not null && clean.Length > MaxDescriptionLength)
-                throw new ArgumentException($"Notatet må højst være {MaxDescriptionLength} tegn.", nameof(description));
+                throw new ArgumentException($"Beskrivelsen må højst være {MaxDescriptionLength} tegn.", nameof(description));
 
             return clean;
         }

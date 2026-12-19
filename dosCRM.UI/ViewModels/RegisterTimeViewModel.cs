@@ -421,14 +421,14 @@ namespace dosCRM.UI.ViewModels
                 // Alt andet (også en negativ tid) sendes til modellen, som afviser det ugyldige.
                 var registrations = new List<TimeRegistration>();
 
-                if (consultingHours != 0 || consultingMinutes != 0) // RETTET
+                if (consultingHours != 0 || consultingMinutes != 0)
                 {
                     registrations.Add(TimeRegistration.CreateNew(
                         _assignmentId, date, ServiceType.Consulting, consultingHours, consultingMinutes,
                         today, _validFrom, _validTo, Description, eventId));
                 }
 
-                if (transportHours != 0 || transportMinutes != 0) // RETTET
+                if (transportHours != 0 || transportMinutes != 0)
                 {
                     registrations.Add(TimeRegistration.CreateNew(
                         _assignmentId, date, ServiceType.Transport, transportHours, transportMinutes,

@@ -111,7 +111,7 @@ namespace dosCRM.UI.ViewModels
         public decimal ConsultingAmount => ConsultingHours * HourlyRate;
 
         //Samlet beløb for fakturerbaretransporttimer
-        public decimal TransportAmount => 
+        public decimal TransportAmount =>
             SelectedAssignment?.TransportBillable == true
                 ? TransportHours * (TransportHourlyRate ?? 0)
                 : 0;
@@ -154,12 +154,7 @@ namespace dosCRM.UI.ViewModels
             _invoiceRepository = invoiceRepository;
             _showInvoices = showInvoices;
 
-            //Standard faktureringsperiode er den seneste måned
-            var today = DateOnly.FromDateTime(DateTime.Today);
-
-            _periodFrom = InvoicePeriod.DefaultFrom(today);
-            _periodTo = InvoicePeriod.DefaultTo(today);
-
+            SetDefaultPeriod();
 
             ShowRegistrationsCommand = new RelayCommand(ShowRegistrations, CanShowRegistrations);
             CreateCommand = new RelayCommand(Create, CanCreate);
@@ -172,9 +167,12 @@ namespace dosCRM.UI.ViewModels
         {
             try
             {
-                Message = string.Empty;
                 Assignments.Clear();
                 SelectedAssignment = null;
+
+                //Perioden nulstilles, hver gang siden åbnes
+                SetDefaultPeriod();
+                Message = string.Empty;
 
                 var assignments = _assignmentRepository.GetOverview();
 
@@ -245,7 +243,18 @@ namespace dosCRM.UI.ViewModels
                 }
                 else
                 {
-                    Message = "Der findes ingen ufakturerede tidsregistreringer for perioden";
+                    //Fortæller om registreringerne i perioden allerede er faktureret
+                    var invoicedCount = _timeRegistrationRepository.CountInvoiced(
+                        SelectedAssignment.AssignmentId,
+                        PeriodFrom,
+                        PeriodTo);
+
+                    Message = invoicedCount switch
+                    {
+                        0 => "Der findes ingen ufakturerede tidsregistreringer for perioden",
+                        1 => "Der findes ingen ufakturerede tidsregistreringer for perioden. 1 registrering er allerede faktureret.",
+                        _ => $"Der findes ingen ufakturerede tidsregistreringer for perioden. {invoicedCount} registreringer er allerede faktureret."
+                    };
                 }
             }
             catch (ArgumentException ex)
@@ -295,7 +304,7 @@ namespace dosCRM.UI.ViewModels
             if (!CanCreate() || SelectedAssignment is null)
             {
                 Message = "Der er ikke et gyldigt fakturagrundlag at oprette";
-                    return;
+                return;
             }
 
             try
@@ -352,9 +361,24 @@ namespace dosCRM.UI.ViewModels
 
         private void OnInputChanged()
         {
-            Message = string.Empty;
+            Message = PeriodFrom > PeriodTo
+                ? "Fra-datoen må ikke ligge efter til-datoen."
+                : string.Empty;
+
             ClearRegistrations();
             ShowRegistrationsCommand.RaiseCanExecuteChanged();
+        }
+
+        //Standard faktureringsperiode er den seneste måned
+        private void SetDefaultPeriod()
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
+            _periodFrom = InvoicePeriod.DefaultFrom(today);
+            _periodTo = InvoicePeriod.DefaultTo(today);
+
+            OnPropertyChanged(nameof(PeriodFrom));
+            OnPropertyChanged(nameof(PeriodTo));
         }
 
         private void Cancel()
