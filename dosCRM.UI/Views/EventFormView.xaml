@@ -12,7 +12,10 @@
         <!--Overskrift-->
         <StackPanel Grid.Row="0">
             <TextBlock Text="{Binding PageTitle}" FontSize="28" FontWeight="Bold" Foreground="#1F2937"/>
-            <TextBlock Text="Planlæg ny kalenderbegivenhed" Margin="0,5,0,0" Foreground="Gray"/>
+            <TextBlock Text="Planlæg ny kalenderbegivenhed" Margin="0,5,0,0" Foreground="Gray"
+                       Visibility="{Binding IsCreateMode,Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="Rediger dato, tidsrum eller beskrivelse" Margin="0,5,0,0" Foreground="Gray"
+                       Visibility="{Binding IsEditMode,Converter={StaticResource BoolToVis}}"/>
         </StackPanel>
 
         <!--FejlBesked-->
