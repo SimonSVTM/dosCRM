@@ -22,7 +22,7 @@
         <DataTemplate DataType="{x:Type viewmodel:ContractListViewModel}">
             <view:ContractListView/>
         </DataTemplate>
-        
+
         <!--Epic B-->
         <DataTemplate DataType="{x:Type viewmodel:CalendarViewModel}">
             <view:CalendarView/>
@@ -33,7 +33,7 @@
         <DataTemplate DataType="{x:Type viewmodel:EventFormViewModel}">
             <view:EventFormView/>
         </DataTemplate>
-      
+
 
         <DataTemplate DataType="{x:Type viewmodel:TimeRegistrationListViewModel}">
             <view:TimeRegistrationListView/>
@@ -43,6 +43,11 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type viewmodel:EditTimeRegistrationViewModel}">
             <view:EditTimeRegistrationView/>
+        </DataTemplate>
+
+        <!--Epic C-->
+        <DataTemplate DataType="{x:Type viewmodel:OverviewViewModel}">
+            <view:OverviewView/>
         </DataTemplate>
     </Application.Resources>
 </Application>
