@@ -5,7 +5,9 @@ using System.Diagnostics;
 using System.Linq;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
+using dosCRM.Core.Repositories;
 using dosCRM.UI.Commands;
+
 
 
 namespace dosCRM.UI.ViewModels
@@ -150,7 +152,7 @@ namespace dosCRM.UI.ViewModels
         //Rapporten vises kun hvis der er valgt en opgave og en gyldig periode
         private bool CanShow()
         {
-            return SelectedAssignment is not null 
+            return SelectedAssignment is not null
                 && FromDate <= ToDate;
         }
 
@@ -249,8 +251,8 @@ namespace dosCRM.UI.ViewModels
                     Lines.ToList(),
                     SelectedAssignment.CustomerName,
                     SelectedAssignment.Title,
-                    FromDate,
-                    ToDate);
+                    DateOnly.FromDateTime(FromDate!.Value),
+                    DateOnly.FromDateTime(ToDate!.Value));
                 Message = "Timerapporten er gemt som CSV";
             }
 
