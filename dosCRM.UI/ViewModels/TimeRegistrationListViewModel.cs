@@ -39,6 +39,9 @@ namespace dosCRM.UI.ViewModels
 
         // Viser, om registreringen hører til en kalenderbegivenhed
         public bool IsLinkedToEvent => Registration.CalendarEventId.HasValue;
+
+        // Viser, om registreringen allerede er med i et fakturagrundlag
+        public bool IsInvoiced => Registration.IsInvoiced;
         public string LinkText => IsLinkedToEvent ? "Fra kalenderbegivenhed" : string.Empty;
     }
 
@@ -284,7 +287,10 @@ namespace dosCRM.UI.ViewModels
                 $"{row.CustomerName} · {row.AssignmentTitle}\n" +
                 $"{row.DateText} · {row.ServiceTypeText} · {row.DurationText}";
 
-            // RETTET: besked først, titel bagefter (som i de øvrige sider)
+            // En faktureret registrering indgår i et fakturagrundlag. Det skal brugeren vide, før den slettes.
+            if (row.IsInvoiced)
+                question += "\n\nDenne registrering er allerede faktureret. Sletningen sker efter fakturering. Er du sikker?";
+
             if (!_confirmDelete(question, "Bekræft sletning af tidsregistrering"))
                 return;
 
