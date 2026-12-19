@@ -16,7 +16,7 @@ namespace dosCRM.UI.ViewModels
         //-------------------------Repositories og services-------------------------
         private readonly ITimeReportRepository _timeReportRepository;
         private readonly IAssignmentRepository _assignmentRepository;
-        private readonly TimeReportCsWriter _csWriter;
+        private readonly TimeReportCsvWriter _csvWriter;
 
         //-------------------------Opgaver-------------------------
         //Opgaver der kan vælges til rapporten
@@ -97,11 +97,11 @@ namespace dosCRM.UI.ViewModels
         public RelayCommand SaveCommand { get; }
 
         //-------------------------Konstruktør-------------------------
-        public TimeReportViewModel(ITimeReportRepository timeReportRepository, IAssignmentRepository assignmentRepository, TimeReportCsWriter csWriter)
+        public TimeReportViewModel(ITimeReportRepository timeReportRepository, IAssignmentRepository assignmentRepository, TimeReportCsvWriter csWriter)
         {
             _timeReportRepository = timeReportRepository;
             _assignmentRepository = assignmentRepository;
-            _csWriter = csWriter;
+            _csvWriter = csvWriter;
 
             //Perioden sættes til den aktuelle måned som standard
             var today = DateTime.Today;
@@ -245,7 +245,7 @@ namespace dosCRM.UI.ViewModels
                 Message = string.Empty;
 
                 //Gemmer rapporten via CSV-writeren
-                _csWriter.Save(
+                _csvWriter.Save(
                     Lines.ToList(),
                     SelectedAssignment.CustomerName,
                     SelectedAssignment.Title,
