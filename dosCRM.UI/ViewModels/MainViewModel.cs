@@ -1,5 +1,6 @@
 ﻿using dosCRM.Core.Interfaces;
 using dosCRM.Core.Models;
+using dosCRM.Core.Repositories;
 using dosCRM.UI.Commands;
 using System;
 using System.Diagnostics;
@@ -17,10 +18,13 @@ namespace dosCRM.UI.ViewModels
             Customers,
             Contracts,
             Calendar,
-            Registrations
+            Registrations,
+            Invoicing,
+            TimeReport
         }
 
         private readonly ICustomerRepository _customerRepository;
+        private readonly IInvoiceRepository _invoiceRepository;
         private readonly CustomerListViewModel _customerListViewModel;
         private readonly CustomerDetailsViewModel _customerDetailsViewModel;
         private readonly CreateCustomerViewModel _createCustomerViewModel;
@@ -35,8 +39,12 @@ namespace dosCRM.UI.ViewModels
         private readonly TimeRegistrationListViewModel _timeRegistrationListViewModel;
         private readonly EditTimeRegistrationViewModel _editTimeRegistrationViewModel;
 
-        // Epic C: overblik
+        // Epic C: overblik, fakturering og timerrapport
         private readonly OverviewViewModel _overviewViewModel;
+        private readonly InvoiceListViewModel _invoiceListViewModel;
+        private readonly CreateInvoiceViewModel _createInvoiceViewModel;
+        private readonly InvoiceDetailsViewModel _invoiceDetailsViewModel;
+        private readonly TimeReportViewModel _timeReportViewModel;
 
         private object _currentView = null!;
         public object CurrentView
@@ -74,6 +82,8 @@ namespace dosCRM.UI.ViewModels
         public bool IsContractsActive => _activeSection == MenuSection.Contracts;
         public bool IsCalendarActive => _activeSection == MenuSection.Calendar;
         public bool IsRegistrationsActive => _activeSection == MenuSection.Registrations;
+        public bool IsInvoicingActive => _activeSection == MenuSection.Invoicing;
+        public bool IsTimeReportActive => _activeSection == MenuSection.TimeReport;
 
         public string CurrentDateText { get; } = DateTime.Now.ToString("dddd 'den' d. MMMM yyyy");
 
@@ -82,6 +92,8 @@ namespace dosCRM.UI.ViewModels
         public RelayCommand ContractsViewCommand { get; }
         public RelayCommand CalendarViewCommand { get; }
         public RelayCommand RegistrationsViewCommand { get; }
+        public RelayCommand InvoicingViewCommand { get; }
+        public RelayCommand TimeReportViewCommand { get; }
 
         public MainViewModel(
             ICustomerRepository customerRepository,
@@ -90,9 +102,13 @@ namespace dosCRM.UI.ViewModels
             IAssignmentNoteRepository noteRepository,
             ICalendarEventRepository calendarEventRepository,
             ITimeRegistrationRepository timeRegistrationRepository,
-            IOverviewRepository overviewRepository)
+            IOverviewRepository overviewRepository,
+            IInvoiceRepository invoiceRepository,
+            ITimeReportRepository timeReportRepository,
+            TimeReportCsvWriter timeReportCsvWriter)
         {
             _customerRepository = customerRepository;
+            _invoiceRepository = invoiceRepository;
 
             _customerListViewModel = new CustomerListViewModel(
                 customerRepository,
@@ -157,13 +173,33 @@ namespace dosCRM.UI.ViewModels
                 overviewRepository,
                 OpenEventDetailsById,
                 OpenContractList,
+                OpenCreateInvoice,
                 OpenCustomerById);
+
+            _invoiceListViewModel = new InvoiceListViewModel(
+                invoiceRepository,
+                OpenCreateInvoice,
+                OpenInvoiceDetails);
+            _createInvoiceViewModel = new CreateInvoiceViewModel(
+                timeRegistrationRepository,
+                assignmentRepository,
+                invoiceRepository,
+                OpenInvoiceList);
+            _invoiceDetailsViewModel = new InvoiceDetailsViewModel(
+                timeRegistrationRepository,
+                OpenInvoiceList);
+            _timeReportViewModel = new TimeReportViewModel(
+                timeReportRepository,
+                assignmentRepository,
+                timeReportCsvWriter);
 
             OverviewViewCommand = new RelayCommand(OpenOverview);
             CustomersViewCommand = new RelayCommand(OpenCustomerList);
             ContractsViewCommand = new RelayCommand(OpenContractList);
             CalendarViewCommand = new RelayCommand(() => OpenCalendar(null, null));
             RegistrationsViewCommand = new RelayCommand(() => OpenRegistrationList(null));
+            InvoicingViewCommand = new RelayCommand(() => OpenInvoiceList(null));
+            TimeReportViewCommand = new RelayCommand(OpenTimeReport);
 
             // Selv om databasen ikke svarer, skal vinduet åbne og vise en fejl
             CurrentView = _customerListViewModel;
@@ -217,6 +253,8 @@ namespace dosCRM.UI.ViewModels
             OnPropertyChanged(nameof(IsContractsActive));
             OnPropertyChanged(nameof(IsCalendarActive));
             OnPropertyChanged(nameof(IsRegistrationsActive));
+            OnPropertyChanged(nameof(IsInvoicingActive));
+            OnPropertyChanged(nameof(IsTimeReportActive));
         }
 
         // ---------- Epic A: kunder og aftaler ----------
@@ -369,7 +407,7 @@ namespace dosCRM.UI.ViewModels
             CurrentView = _editTimeRegistrationViewModel;
         });
 
-        // ---------- Epic C: overblik ----------
+        // ---------- Epic C: overblik, fakturering og timerrapport ----------
 
         private void OpenOverview() => Navigate(() =>
         {
@@ -377,6 +415,46 @@ namespace dosCRM.UI.ViewModels
             SetSection(MenuSection.Overview);
             BreadcrumbText = "Overblik";
             CurrentView = _overviewViewModel;
+        });
+
+        // UC-C3: listen over fakturagrundlag. Beskeden vises fx efter oprettelse.
+        private void OpenInvoiceList(string? message) => Navigate(() =>
+        {
+            _invoiceListViewModel.Load(message);
+            SetSection(MenuSection.Invoicing);
+            BreadcrumbText = "Fakturering";
+            CurrentView = _invoiceListViewModel;
+        });
+
+        // UC-C2: opret fakturagrundlag
+        private void OpenCreateInvoice() => Navigate(() =>
+        {
+            _createInvoiceViewModel.Load();
+            SetSection(MenuSection.Invoicing);
+            BreadcrumbText = "Fakturering  /  Opret fakturagrundlag";
+            CurrentView = _createInvoiceViewModel;
+        });
+
+        // UC-C3: de registreringer, et fakturagrundlag omfatter
+        private void OpenInvoiceDetails(int invoiceId) => Navigate(() =>
+        {
+            var invoice = _invoiceRepository.GetAll().FirstOrDefault(i => i.InvoiceId == invoiceId);
+            if (invoice is null)
+                return;
+
+            _invoiceDetailsViewModel.Load(new InvoiceRowViewModel(invoice));
+            SetSection(MenuSection.Invoicing);
+            BreadcrumbText = "Fakturering  /  Fakturagrundlag";
+            CurrentView = _invoiceDetailsViewModel;
+        });
+
+        // UC-C1: timerrapport
+        private void OpenTimeReport() => Navigate(() =>
+        {
+            _timeReportViewModel.Load();
+            SetSection(MenuSection.TimeReport);
+            BreadcrumbText = "Timerrapport";
+            CurrentView = _timeReportViewModel;
         });
 
         private static bool ConfirmDelete(string message, string title) =>

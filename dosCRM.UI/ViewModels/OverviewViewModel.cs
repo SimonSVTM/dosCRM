@@ -14,11 +14,13 @@ namespace dosCRM.UI.ViewModels
         private readonly IOverviewRepository _overviewRepository;
         private readonly Action<int> _openEvent;
         private readonly Action _openAgreements;
+        private readonly Action _openInvoicing;
         private readonly Action<int> _openCustomer;
 
         public ObservableCollection<EventWithoutTimeItem> EventsWithoutTime { get; } = new();
         public ObservableCollection<ExpiringAgreementItem> ExpiringAgreements { get; } = new();
         public ObservableCollection<AssignmentWithoutAgreementItem> AssignmentsWithoutAgreement { get; } = new();
+        public ObservableCollection<UninvoicedHoursItem> UninvoicedHours { get; } = new();
         public ObservableCollection<PersonalDataItem> PersonalData { get; } = new();
 
         // Besked, hvis overblikket ikke kunne hentes (fx databasen svarer ikke)
@@ -37,17 +39,20 @@ namespace dosCRM.UI.ViewModels
 
         public RelayCommand OpenEventCommand { get; }
         public RelayCommand OpenAgreementsCommand { get; }
+        public RelayCommand OpenInvoicingCommand { get; }
         public RelayCommand OpenCustomerCommand { get; }
 
         public OverviewViewModel(
             IOverviewRepository overviewRepository,
             Action<int> openEvent,
             Action openAgreements,
+            Action openInvoicing,
             Action<int> openCustomer)
         {
             _overviewRepository = overviewRepository;
             _openEvent = openEvent;
             _openAgreements = openAgreements;
+            _openInvoicing = openInvoicing;
             _openCustomer = openCustomer;
 
             // Knappen i en række sender rækken med som parameter
@@ -59,6 +64,9 @@ namespace dosCRM.UI.ViewModels
 
             // Både aftaler, der udløber, og opgaver uden aftale åbner aftalelisten
             OpenAgreementsCommand = new RelayCommand(() => _openAgreements());
+
+            // Ufakturerede timer åbner Opret fakturagrundlag
+            OpenInvoicingCommand = new RelayCommand(() => _openInvoicing());
 
             OpenCustomerCommand = new RelayCommand(parameter =>
             {
@@ -77,11 +85,13 @@ namespace dosCRM.UI.ViewModels
                 var events = _overviewRepository.GetEventsWithoutTime();
                 var expiring = _overviewRepository.GetExpiringAgreements(OverviewSettings.ExpiringAgreementDays);
                 var withoutAgreement = _overviewRepository.GetAssignmentsWithoutAgreement();
+                var uninvoiced = _overviewRepository.GetUninvoicedHours();
                 var personalData = _overviewRepository.GetPersonalData(OverviewSettings.PersonalDataRetentionYears);
 
                 Fill(EventsWithoutTime, events);
                 Fill(ExpiringAgreements, expiring);
                 Fill(AssignmentsWithoutAgreement, withoutAgreement);
+                Fill(UninvoicedHours, uninvoiced);
                 Fill(PersonalData, personalData);
             }
             catch (InvalidOperationException ex)
@@ -104,6 +114,7 @@ namespace dosCRM.UI.ViewModels
             EventsWithoutTime.Clear();
             ExpiringAgreements.Clear();
             AssignmentsWithoutAgreement.Clear();
+            UninvoicedHours.Clear();
             PersonalData.Clear();
         }
 

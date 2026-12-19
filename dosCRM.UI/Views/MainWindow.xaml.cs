@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using System.Windows;
 using dosCRM.Core.Interfaces;
 using dosCRM.Core.Repositories;
@@ -28,6 +29,14 @@ namespace dosCRM.UI.Views
             ICalendarEventRepository calendarEventRepository = new CalendarEventRepository(connectionString);
             ITimeRegistrationRepository timeRegistrationRepository = new TimeRegistrationRepository(connectionString);
             IOverviewRepository overviewRepository = new OverviewRepository(connectionString);
+            IInvoiceRepository invoiceRepository = new InvoiceRepository(connectionString);
+            ITimeReportRepository timeReportRepository = new TimeReportRepository(connectionString);
+
+            // Timerrapporter gemmes som CSV-filer i mappen Dokumenter\DOSConsult
+            var reportFolder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "DOSConsult");
+            var timeReportCsvWriter = new TimeReportCsvWriter(reportFolder);
 
             DataContext = new MainViewModel(
                 customerRepository,
@@ -36,7 +45,10 @@ namespace dosCRM.UI.Views
                 noteRepository,
                 calendarEventRepository,
                 timeRegistrationRepository,
-                overviewRepository);
+                overviewRepository,
+                invoiceRepository,
+                timeReportRepository,
+                timeReportCsvWriter);
         }
     }
 }

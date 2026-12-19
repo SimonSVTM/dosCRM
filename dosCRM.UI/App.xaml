@@ -49,5 +49,17 @@
         <DataTemplate DataType="{x:Type viewmodel:OverviewViewModel}">
             <view:OverviewView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:InvoiceListViewModel}">
+            <view:InvoiceListView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:CreateInvoiceViewModel}">
+            <view:CreateInvoiceView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:InvoiceDetailsViewModel}">
+            <view:InvoiceDetailsView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewmodel:TimeReportViewModel}">
+            <view:TimeReportView/>
+        </DataTemplate>
     </Application.Resources>
 </Application>

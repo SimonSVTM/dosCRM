@@ -203,6 +203,66 @@
                 </StackPanel>
             </Border>
 
+            <!-- Gruppe 3: ufakturerede timer -->
+            <Border Background="White" BorderBrush="#E5E7EB" BorderThickness="1"
+                    CornerRadius="12" Padding="20" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Ufakturerede timer"
+                               FontSize="16" FontWeight="Bold" Foreground="#111827"/>
+                    <TextBlock Text="Opgaver med tid, der endnu ikke er på et fakturagrundlag."
+                               FontSize="12" Foreground="#6B7280" Margin="0,2,0,12"/>
+
+                    <TextBlock Text="Alle timer er faktureret." Foreground="#1B4332"
+                               FontSize="13" FontWeight="SemiBold">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding UninvoicedHours.Count}" Value="0"/>
+                                            <Condition Binding="{Binding HasLoadError}" Value="False"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <ItemsControl ItemsSource="{Binding UninvoicedHours}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8"
+                                        Padding="16" Margin="0,0,0,10" Background="#FFFFFF">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Opret fakturagrundlag"
+                                                Command="{Binding DataContext.OpenInvoicingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                Height="32" Padding="14,0"
+                                                Background="#F1F5EC" Foreground="#111827"
+                                                BorderBrush="#D1D5DB" BorderThickness="1"
+                                                FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <StackPanel>
+                                            <TextBlock FontSize="15" FontWeight="Bold" Foreground="#111827">
+                                                <Run Text="{Binding CustomerName, Mode=OneWay}"/>
+                                                <Run Text=" · "/>
+                                                <Run Text="{Binding AssignmentTitle, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock FontSize="12" Foreground="#374151" Margin="0,2,0,0">
+                                                <Run Text="Konsulenttimer: "/>
+                                                <Run Text="{Binding ConsultingHours, Mode=OneWay, StringFormat={}{0:0.00}}"/>
+                                                <Run Text="  ·  Transporttimer: "/>
+                                                <Run Text="{Binding TransportHours, Mode=OneWay, StringFormat={}{0:0.00}}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
             <!-- Gruppe 4: personoplysninger der skal slettes (GDPR) -->
             <Border Background="White" BorderBrush="#E5E7EB" BorderThickness="1"
                     CornerRadius="12" Padding="20" Margin="0,0,0,16">
