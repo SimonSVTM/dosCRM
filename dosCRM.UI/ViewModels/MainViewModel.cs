@@ -13,6 +13,7 @@ namespace dosCRM.UI.ViewModels
         // Menupunkterne i venstre side
         private enum MenuSection
         {
+            Overview,
             Customers,
             Contracts,
             Calendar,
@@ -33,6 +34,9 @@ namespace dosCRM.UI.ViewModels
         private readonly RegisterTimeViewModel _registerTimeViewModel;
         private readonly TimeRegistrationListViewModel _timeRegistrationListViewModel;
         private readonly EditTimeRegistrationViewModel _editTimeRegistrationViewModel;
+
+        // Epic C: overblik
+        private readonly OverviewViewModel _overviewViewModel;
 
         private object _currentView = null!;
         public object CurrentView
@@ -65,6 +69,7 @@ namespace dosCRM.UI.ViewModels
         // Styrer, hvilken menuknap der er markeret
         private MenuSection _activeSection = MenuSection.Customers;
 
+        public bool IsOverviewActive => _activeSection == MenuSection.Overview;
         public bool IsCustomersActive => _activeSection == MenuSection.Customers;
         public bool IsContractsActive => _activeSection == MenuSection.Contracts;
         public bool IsCalendarActive => _activeSection == MenuSection.Calendar;
@@ -72,6 +77,7 @@ namespace dosCRM.UI.ViewModels
 
         public string CurrentDateText { get; } = DateTime.Now.ToString("dddd 'den' d. MMMM yyyy");
 
+        public RelayCommand OverviewViewCommand { get; }
         public RelayCommand CustomersViewCommand { get; }
         public RelayCommand ContractsViewCommand { get; }
         public RelayCommand CalendarViewCommand { get; }
@@ -83,7 +89,8 @@ namespace dosCRM.UI.ViewModels
             IAssignmentRepository assignmentRepository,
             IAssignmentNoteRepository noteRepository,
             ICalendarEventRepository calendarEventRepository,
-            ITimeRegistrationRepository timeRegistrationRepository)
+            ITimeRegistrationRepository timeRegistrationRepository,
+            IOverviewRepository overviewRepository)
         {
             _customerRepository = customerRepository;
 
@@ -146,6 +153,13 @@ namespace dosCRM.UI.ViewModels
                 timeRegistrationRepository,
                 OpenRegistrationList);
 
+            _overviewViewModel = new OverviewViewModel(
+                overviewRepository,
+                OpenEventDetailsById,
+                OpenContractList,
+                OpenCustomerById);
+
+            OverviewViewCommand = new RelayCommand(OpenOverview);
             CustomersViewCommand = new RelayCommand(OpenCustomerList);
             ContractsViewCommand = new RelayCommand(OpenContractList);
             CalendarViewCommand = new RelayCommand(() => OpenCalendar(null, null));
@@ -198,6 +212,7 @@ namespace dosCRM.UI.ViewModels
         {
             _activeSection = section;
 
+            OnPropertyChanged(nameof(IsOverviewActive));
             OnPropertyChanged(nameof(IsCustomersActive));
             OnPropertyChanged(nameof(IsContractsActive));
             OnPropertyChanged(nameof(IsCalendarActive));
@@ -352,6 +367,16 @@ namespace dosCRM.UI.ViewModels
             SetSection(MenuSection.Registrations);
             BreadcrumbText = "Tidsregistrering  /  Rediger tidsregistrering";
             CurrentView = _editTimeRegistrationViewModel;
+        });
+
+        // ---------- Epic C: overblik ----------
+
+        private void OpenOverview() => Navigate(() =>
+        {
+            _overviewViewModel.Load();
+            SetSection(MenuSection.Overview);
+            BreadcrumbText = "Overblik";
+            CurrentView = _overviewViewModel;
         });
 
         private static bool ConfirmDelete(string message, string title) =>

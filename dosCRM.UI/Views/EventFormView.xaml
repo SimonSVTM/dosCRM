@@ -73,8 +73,14 @@
 
                     <!--knapper-->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="Annuller" Width="100" Command="{Binding CancelCommand}" Margin="0,0,10,0"/>
-                        <Button Content="{Binding SaveButtonText}" Width="180" Command="{Binding SaveCommand}"/>
+                        <Button Content="Annuller" Command="{Binding CancelCommand}"
+                                Height="36" Padding="14,0" Margin="0,0,8,0"
+                                Background="#F1F5EC" Foreground="#111827"
+                                BorderBrush="#D1D5DB" BorderThickness="1" FontWeight="SemiBold"/>
+                        <Button Content="{Binding SaveButtonText}" Command="{Binding SaveCommand}"
+                                Height="36" Padding="18,0"
+                                Background="#1B4332" Foreground="White"
+                                BorderThickness="0" FontWeight="SemiBold"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -89,7 +95,7 @@
                     <TextBlock Margin="0,0,0,15" FontSize="24" FontWeight="Bold" Text="{Binding SummaryTimeText}"/>
                     <TextBlock Foreground="Gray" TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding PlannedDurationText}"/>
                     <Separator Margin="0,20"/>
-                    
+
                     <TextBlock Text="Kalenderbegivenheden vises i kalenderen, når du har gemt den" TextWrapping="Wrap" Foreground="#6B7280" FontSize="12"/>
                     <TextBlock Text="Annuler lukker formularen uden at gemme" Margin="0,15,0,0" TextWrapping="Wrap" Foreground="#6B7280" FontSize="12"/>
                 </StackPanel>

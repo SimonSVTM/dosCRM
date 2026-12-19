@@ -27,6 +27,7 @@ namespace dosCRM.UI.Views
             IAssignmentNoteRepository noteRepository = new AssignmentNoteRepository(connectionString);
             ICalendarEventRepository calendarEventRepository = new CalendarEventRepository(connectionString);
             ITimeRegistrationRepository timeRegistrationRepository = new TimeRegistrationRepository(connectionString);
+            IOverviewRepository overviewRepository = new OverviewRepository(connectionString);
 
             DataContext = new MainViewModel(
                 customerRepository,
@@ -34,7 +35,8 @@ namespace dosCRM.UI.Views
                 assignmentRepository,
                 noteRepository,
                 calendarEventRepository,
-                timeRegistrationRepository);
+                timeRegistrationRepository,
+                overviewRepository);
         }
     }
 }
