@@ -34,13 +34,19 @@
                     <TextBlock Text="Oplysninger om kalenderbegivenheden" FontWeight="Bold" Margin="0,0,0,15"/>
                     <TextBlock Text="Felter markeret med * er påkrævet" Foreground="#6B7280" FontSize="12" Margin="0,0,0,20"/>
 
-                    <!--Kunde-->
+                    <!--Kunde: vælges ved oprettelse, vises som tekst ved rettelse-->
                     <TextBlock Text="Kunde *" FontWeight="Bold"/>
-                    <ComboBox Margin="0,5,0,15" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" DisplayMemberPath="Name"/>
+                    <ComboBox Margin="0,5,0,15" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" DisplayMemberPath="Name"
+                              Visibility="{Binding IsCreateMode,Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Margin="0,5,0,15" Text="{Binding CustomerDisplay}"
+                               Visibility="{Binding IsEditMode,Converter={StaticResource BoolToVis}}"/>
 
-                    <!--Opgave-->
+                    <!--Opgave: vælges ved oprettelse, vises som tekst ved rettelse-->
                     <TextBlock Text="Opgave *" FontWeight="SemiBold"/>
-                    <ComboBox Margin="0,5,0,10" ItemsSource="{Binding Assignments}" SelectedItem="{Binding SelectedAssignment}" DisplayMemberPath="Title"/>
+                    <ComboBox Margin="0,5,0,10" ItemsSource="{Binding Assignments}" SelectedItem="{Binding SelectedAssignment}" DisplayMemberPath="Title"
+                              Visibility="{Binding IsCreateMode,Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Margin="0,5,0,10" Text="{Binding AssignmentDisplay}"
+                               Visibility="{Binding IsEditMode,Converter={StaticResource BoolToVis}}"/>
                     <TextBlock Text="{Binding PeriodHint}" FontSize="12" Margin="0,0,0,20" Foreground="Gray"/>
 
                     <!--Dato og tider-->
