@@ -97,7 +97,7 @@ namespace dosCRM.UI.ViewModels
         public RelayCommand SaveCommand { get; }
 
         //-------------------------Konstruktør-------------------------
-        public TimeReportViewModel(ITimeReportRepository timeReportRepository, IAssignmentRepository assignmentRepository, TimeReportCsvWriter csWriter)
+        public TimeReportViewModel(ITimeReportRepository timeReportRepository, IAssignmentRepository assignmentRepository, TimeReportCsvWriter csvWriter)
         {
             _timeReportRepository = timeReportRepository;
             _assignmentRepository = assignmentRepository;
