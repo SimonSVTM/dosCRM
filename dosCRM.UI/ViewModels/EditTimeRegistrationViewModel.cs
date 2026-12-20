@@ -82,6 +82,16 @@ namespace dosCRM.UI.ViewModels
 
         public bool IsLinkedToEvent => !string.IsNullOrWhiteSpace(LinkText);
 
+        // En faktureret registrering må stadig rettes, men brugeren skal vide, at den allerede indgår i et fakturagrundlag
+        private bool _isInvoiced;
+        public bool IsInvoiced
+        {
+            get => _isInvoiced;
+            private set => SetField(ref _isInvoiced, value);
+        }
+
+        public string InvoicedText => "Denne registrering er allerede faktureret. Rettelsen sker efter fakturering.";
+
         private DateTime? _workDate;
         public DateTime? WorkDate
         {
@@ -203,6 +213,7 @@ namespace dosCRM.UI.ViewModels
                 ? $"Aftalens periode: {_validFrom:dd.MM.yyyy}–{_validTo.Value:dd.MM.yyyy}"
                 : $"Aftalens periode: fra {_validFrom:dd.MM.yyyy}";
             LinkText = registration.CalendarEventId.HasValue ? "Fra kalenderbegivenhed" : string.Empty;
+            IsInvoiced = registration.IsInvoiced;
 
             // Den gemte varighed (i timer) deles op i hele timer og minutter
             var totalMinutes = (int)Math.Round(registration.DurationHours * 60m);

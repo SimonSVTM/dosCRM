@@ -44,6 +44,14 @@
                                Margin="0,4,0,0"
                                Visibility="{Binding IsLinkedToEvent, Converter={StaticResource BoolToVis}}"/>
 
+                    <!-- Advarsel: registreringen er allerede faktureret -->
+                    <Border Visibility="{Binding IsInvoiced, Converter={StaticResource BoolToVis}}"
+                            Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1"
+                            CornerRadius="8" Padding="14,10" Margin="0,12,0,0">
+                        <TextBlock Text="{Binding InvoicedText}" Foreground="#92400E"
+                                   FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </Border>
+
                     <Separator Margin="0,16,0,16" Background="#E5E7EB"/>
 
                     <!-- Dato -->

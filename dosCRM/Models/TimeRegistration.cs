@@ -109,7 +109,7 @@ namespace dosCRM.Core.Models
             var duration = ToQuarterHours(hours, minutes);
 
             if (duration <= 0)
-                throw new ArgumentException("Varigheden skal være over 0.", nameof(minutes));
+                throw new ArgumentException("Varigheden skal være over nul.", nameof(minutes));
 
             if (duration > MaxHours)
                 throw new ArgumentException($"Varigheden må højst være {MaxHours} timer.", nameof(hours));
