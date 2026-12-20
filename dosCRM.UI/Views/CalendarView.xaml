@@ -18,7 +18,7 @@
         <!--Overskrift-->
         <StackPanel Grid.Row="0">
             <TextBlock Text="Kalender" FontSize="26" FontWeight="Bold" Foreground="#111827"/>
-            <TextBlock Text="Se dine aftaler i kalenderen og ledige tidspunkter."
+            <TextBlock Text="Se dine kalenderbegivenheder uge for uge."
                     Foreground="#6B7280" FontSize="13" Margin="0,4,0,0"/>
 
             <!--Besked: grøn ved bekræftelse, rød ved fejl-->

@@ -78,7 +78,7 @@
 
                     <!--Beskrivelse-->
                     <TextBlock Text="Beskrivelse (valgfri, højst 500 tegn)" FontWeight="SemiBold"/>
-                    <TextBox Margin="0,5,0,15" Height="100" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Margin="0,5,0,15" Height="100" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
 
                     <!--knapper-->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

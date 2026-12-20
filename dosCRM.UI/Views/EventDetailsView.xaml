@@ -120,7 +120,7 @@
                     <TextBlock Text="Planer kan ændre sig" FontSize="20" Margin="0,0,0,20" FontWeight="Bold"/>
                     <TextBlock Text="Rediger dato, tidsrum eller beskrivelse efter behov" TextWrapping="Wrap" Margin="0,0,0,15"/>
                     <TextBlock Text="Sletning kræver bekræftelse" TextWrapping="Wrap" Margin="0,0,0,15"/>
-                    <TextBlock Text="Registrér tid bliver tilgængelig når begivenheden er afholdt" TextWrapping="Wrap"/>
+                    <TextBlock Text="Tid kan registreres, når begivenhedens dato er i dag eller tidligere" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
         </Grid>
