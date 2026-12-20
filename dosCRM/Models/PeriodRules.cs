@@ -11,11 +11,11 @@ namespace dosCRM.Core.Models
         {
             if (date < validFrom)
                 throw new ArgumentException(
-                    $"Datoen ligger før aftalens startdato ({validFrom:dd.MM.yyyy}).", nameof(date));
+                    "Datoen ligger uden for opgavens aftaleperiode.", nameof(date));
 
             if (validTo.HasValue && date > validTo.Value)
                 throw new ArgumentException(
-                    $"Datoen ligger efter aftalens slutdato ({validTo.Value:dd.MM.yyyy}).", nameof(date));
+                    "Datoen ligger uden for opgavens aftaleperiode.", nameof(date));
         }
     }
 }

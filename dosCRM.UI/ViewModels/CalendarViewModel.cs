@@ -12,7 +12,7 @@ namespace dosCRM.UI.ViewModels
     // Kalenderen (UC-B4): én uge ad gangen, mandag til søndag
     public class CalendarViewModel : ViewModelBase
     {
-        // Hvor langt frem "Næste aftale" kigger
+        // Hvor langt frem "Næste kalenderbegivenhed" kigger
         private const int UpcomingDays = 60;
 
         private readonly ICalendarEventRepository _calendarEventRepository;
@@ -37,7 +37,7 @@ namespace dosCRM.UI.ViewModels
             private set => SetField(ref _periodText, value);
         }
 
-        // Fx "Næste aftale: Nordic Studio · I dag kl. 10.00–11.30". Tom, hvis der ikke er flere planlagte.
+        // Fx "Næste kalenderbegivenhed: Nordic Studio · I dag kl. 10.00–11.30". Tom, hvis der ikke er flere planlagte.
         private string _nextEventText = string.Empty;
         public string NextEventText
         {
@@ -201,7 +201,7 @@ namespace dosCRM.UI.ViewModels
                     ? "I morgen"
                     : next.EventDate.ToString("dd.MM.yyyy");
 
-            return $"Næste aftale: {next.CustomerName} · {day} kl. {next.StartTime:HH.mm}–{next.EndTime:HH.mm}";
+            return $"Næste kalenderbegivenhed: {next.CustomerName} · {day} kl. {next.StartTime:HH.mm}–{next.EndTime:HH.mm}";
         }
     }
 }
