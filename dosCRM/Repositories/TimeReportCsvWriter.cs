@@ -29,7 +29,7 @@ namespace dosCRM.Core.Repositories
             // UTF-8 med BOM, så Excel viser æ, ø og å rigtigt
             using var writer = new StreamWriter(filePath, false, new UTF8Encoding(true));
 
-            writer.WriteLine($"Timerrapport;{customerName} - {assignmentTitle}");
+            writer.WriteLine($"Timerrapport;{CsvText($"{customerName} - {assignmentTitle}")}");
             writer.WriteLine($"Periode;{fromDate:dd.MM.yyyy} - {toDate:dd.MM.yyyy}");
             writer.WriteLine();
             writer.WriteLine("Dato;Beskrivelse;Type;Timer");
@@ -72,10 +72,20 @@ namespace dosCRM.Core.Repositories
         {
             var type = line.ServiceType == "Consulting" ? "Konsulenttid" : "Transporttid";
 
-            // Beskrivelsen sættes i anførselstegn, så et semikolon i teksten ikke deler linjen
-            var description = "\"" + (line.Description ?? "").Replace("\"", "\"\"") + "\"";
+            return $"{line.RegistrationDate:dd.MM.yyyy};{CsvText(line.Description)};{type};{line.DurationHours.ToString("0.00", Danish)}";
+        }
 
-            return $"{line.RegistrationDate:dd.MM.yyyy};{description};{type};{line.DurationHours.ToString("0.00", Danish)}";
+        // Gør en tekst sikker at skrive i en CSV-celle:
+        // - sættes i anførselstegn, så et semikolon i teksten ikke deler linjen
+        // - starter teksten med =, +, - eller @, får den et ' foran, så Excel ikke læser den som en formel
+        private static string CsvText(string? text)
+        {
+            var value = text ?? string.Empty;
+
+            if (value.Length > 0 && (value[0] is '=' or '+' or '-' or '@'))
+                value = "'" + value;
+
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
 
         // Dansk talformat: komma som decimaltegn (1,25)

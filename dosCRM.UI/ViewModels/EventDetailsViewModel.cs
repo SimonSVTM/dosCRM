@@ -214,8 +214,13 @@ namespace dosCRM.UI.ViewModels
             var count = registrations.Count == 1 ? "1 tidsregistrering" : $"{registrations.Count} tidsregistreringer";
             var pronoun = registrations.Count == 1 ? "Den slettes" : "De slettes";
 
-            return text +
-                   $"\n\nBegivenheden har {count} ({string.Join(" og ", parts)}). {pronoun} også. Vil du fortsætte?";
+            text += $"\n\nBegivenheden har {count} ({string.Join(" og ", parts)}). {pronoun} også.";
+
+            // Fakturerede registreringer indgår i et fakturagrundlag. Det skal brugeren vide, før de slettes.
+            if (registrations.Any(r => r.IsInvoiced))
+                text += "\n\nMindst én af registreringerne er allerede faktureret. Sletningen sker efter fakturering.";
+
+            return text + " Vil du fortsætte?";
         }
 
         private static string BuildRegisterHint(CalendarEventOverview ev, DateOnly today, int registrationCount)

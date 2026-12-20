@@ -18,7 +18,7 @@ namespace dosCRM.UI.ViewModels
         public string AmountText { get; }
 
 
-        public InvoiceRowViewModel (InvoiceOverview overview)
+        public InvoiceRowViewModel(InvoiceOverview overview)
         {
             Invoice = overview ?? throw new ArgumentNullException(nameof(overview));
 
@@ -27,11 +27,13 @@ namespace dosCRM.UI.ViewModels
             CustomerName = overview.CustomerName;
             AssignmentTitle = overview.AssignmentTitle;
 
+            PeriodText = $"{overview.PeriodFrom:dd.MM.yyyy} - {overview.PeriodTo:dd.MM.yyyy}";
 
-            var totalHours = overview.ConsultingHours + overview.TransportHours;
+            // Konsulenttimer og transporttimer vises hver for sig
+            HoursText =
+                $"{overview.ConsultingHours.ToString("0.##", culture)} konsulenttimer · " +
+                $"{overview.TransportHours.ToString("0.##", culture)} transporttimer";
 
-            PeriodText = $"{overview.PeriodFrom:dd.MM-yyyy} - {overview.PeriodTo:dd.MM-yyyy}";
-            HoursText = $"{totalHours.ToString("0.##", culture)} timer";
             AmountText = $"{overview.Amount.ToString("N2", culture)} kr.";
         }
 

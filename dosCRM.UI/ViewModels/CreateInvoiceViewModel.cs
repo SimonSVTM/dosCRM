@@ -111,7 +111,7 @@ namespace dosCRM.UI.ViewModels
         public decimal ConsultingAmount => ConsultingHours * HourlyRate;
 
         //Samlet beløb for fakturerbaretransporttimer
-        public decimal TransportAmount => 
+        public decimal TransportAmount =>
             SelectedAssignment?.TransportBillable == true
                 ? TransportHours * (TransportHourlyRate ?? 0)
                 : 0;
@@ -154,12 +154,7 @@ namespace dosCRM.UI.ViewModels
             _invoiceRepository = invoiceRepository;
             _showInvoices = showInvoices;
 
-            //Standard faktureringsperiode er den seneste måned
-            var today = DateOnly.FromDateTime(DateTime.Today);
-
-            _periodFrom = InvoicePeriod.DefaultFrom(today);
-            _periodTo = InvoicePeriod.DefaultTo(today);
-
+            SetDefaultPeriod();
 
             ShowRegistrationsCommand = new RelayCommand(ShowRegistrations, CanShowRegistrations);
             CreateCommand = new RelayCommand(Create, CanCreate);
@@ -172,9 +167,12 @@ namespace dosCRM.UI.ViewModels
         {
             try
             {
-                Message = string.Empty;
                 Assignments.Clear();
                 SelectedAssignment = null;
+
+                //Perioden nulstilles, hver gang siden åbnes
+                SetDefaultPeriod();
+                Message = string.Empty;
 
                 var assignments = _assignmentRepository.GetOverview();
 
@@ -239,13 +237,29 @@ namespace dosCRM.UI.ViewModels
                 OnPropertyChanged(nameof(HasRegistrations));
                 CreateCommand.RaiseCanExecuteChanged();
 
+                //Antal registreringer i perioden, der allerede er faktureret og derfor udeladt
+                var invoicedCount = _timeRegistrationRepository.CountInvoiced(
+                    SelectedAssignment.AssignmentId,
+                    PeriodFrom,
+                    PeriodTo);
+
                 if (HasRegistrations)
                 {
                     Message = "Fakturagrundlaget er klar til oprettelse";
+
+                    if (invoicedCount > 0)
+                    {
+                        Message += $". {invoicedCount} allerede fakturerede registreringer er udeladt";
+                    }
                 }
                 else
                 {
-                    Message = "Der findes ingen ufakturerede tidsregistreringer for perioden";
+                    Message = "Ingen ufakturerede registreringer i perioden";
+
+                    if (invoicedCount > 0)
+                    {
+                        Message += $". {invoicedCount} registreringer er allerede faktureret";
+                    }
                 }
             }
             catch (ArgumentException ex)
@@ -295,7 +309,7 @@ namespace dosCRM.UI.ViewModels
             if (!CanCreate() || SelectedAssignment is null)
             {
                 Message = "Der er ikke et gyldigt fakturagrundlag at oprette";
-                    return;
+                return;
             }
 
             try
@@ -306,7 +320,7 @@ namespace dosCRM.UI.ViewModels
                 InvoicePeriod.EnsureValid(PeriodFrom, PeriodTo);
 
                 //opretter fakturagrundlaget
-                int InvoiceId = _invoiceRepository.Create(
+                _invoiceRepository.Create(
                     SelectedAssignment.AssignmentId,
                     PeriodFrom,
                     PeriodTo,
@@ -315,7 +329,7 @@ namespace dosCRM.UI.ViewModels
                 //fjerner tidligere indlæste registreringer
                 ClearRegistrations();
 
-                _showInvoices($"Fakturagrundlag nr. {InvoiceId} blev oprettet.");
+                _showInvoices("Fakturagrundlaget er oprettet.");
             }
 
             catch (ArgumentException ex)
@@ -325,8 +339,11 @@ namespace dosCRM.UI.ViewModels
             catch (InvalidOperationException ex)
             {
                 Debug.WriteLine($"[LOG] {ex.Message}");
-                ClearRegistrations();
-                Message = ex.Message;
+
+                //Registreringerne kan være ændret, så oversigten hentes igen, og fejlen vises bagefter
+                var errorMessage = ex.Message;
+                ShowRegistrations();
+                Message = errorMessage;
             }
             catch (Exception ex)
             {
@@ -352,9 +369,24 @@ namespace dosCRM.UI.ViewModels
 
         private void OnInputChanged()
         {
-            Message = string.Empty;
+            Message = PeriodFrom > PeriodTo
+                ? "Fra-datoen må ikke ligge efter til-datoen."
+                : string.Empty;
+
             ClearRegistrations();
             ShowRegistrationsCommand.RaiseCanExecuteChanged();
+        }
+
+        //Standard faktureringsperiode er den seneste måned
+        private void SetDefaultPeriod()
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
+            _periodFrom = InvoicePeriod.DefaultFrom(today);
+            _periodTo = InvoicePeriod.DefaultTo(today);
+
+            OnPropertyChanged(nameof(PeriodFrom));
+            OnPropertyChanged(nameof(PeriodTo));
         }
 
         private void Cancel()
